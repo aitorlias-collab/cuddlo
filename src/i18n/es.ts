@@ -64,7 +64,7 @@ export const es = {
     finalGuarantees: [
       'Ilustración personalizada',
       'Aprueba antes de producir',
-      'Envío a toda España',
+      'Envío a España 4,99 €',
     ],
   },
   footer: {
@@ -159,7 +159,7 @@ export const es = {
     ctaTitle: '¿Listo para crear el tuyo?',
     ctaSubtitle: 'El proceso es gratuito hasta que apruebes el render. Sin riesgos.',
     ctaButton: 'Personaliza el tuyo',
-    ctaGuarantees: ['Sin pago hasta aprobar', 'Render en 48h', 'Envío a toda España'],
+    ctaGuarantees: ['Sin pago hasta aprobar', 'Render en 48h', 'Envío a España 4,99 €'],
   },
   register: {
     title: 'Crea tu Cuddlo',

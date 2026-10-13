@@ -64,7 +64,7 @@ export const en = {
     finalGuarantees: [
       'Custom illustration',
       'Approve before production',
-      'Shipping across Europe',
+      'Shipping to Spain €4.99',
     ],
   },
   footer: {
@@ -159,7 +159,7 @@ export const en = {
     ctaTitle: 'Ready to create yours?',
     ctaSubtitle: 'The process is free until you approve the render. No risks.',
     ctaButton: 'Personalise yours',
-    ctaGuarantees: ['No payment until approved', 'Render in 48h', 'Shipping across Spain'],
+    ctaGuarantees: ['No payment until approved', 'Render in 48h', 'Shipping to Spain €4.99'],
   },
   register: {
     title: 'Create your Cuddlo',

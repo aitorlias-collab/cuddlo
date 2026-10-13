@@ -966,7 +966,7 @@ export default function WearContent() {
               </span>
             </div>
             <p className="text-ink/55 text-base max-w-[48ch]">
-              Sin sorpresas. El precio incluye la ilustración personalizada y el envío a toda España.
+              Sin sorpresas. Envío a España 4,99 € · Europa 9,99 €. Lo recibes 7–10 días hábiles después de aprobar tu diseño.
             </p>
           </motion.div>
 
@@ -1001,7 +1001,7 @@ export default function WearContent() {
             </table>
           </div>
           <p className="text-xs text-ink/35 mt-3">
-            Todos los precios incluyen ilustración personalizada y etiqueta interior Cuddlo. Envío estándar incluido en España peninsular.
+            Todos los precios incluyen ilustración personalizada y etiqueta interior Cuddlo. Envío a España 4,99 € · Europa 9,99 €. Lo recibes 7–10 días hábiles después de aprobar tu diseño.
           </p>
         </div>
       </section>
