@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { useLanguage } from '@/hooks/useLanguage'
+import { GIFT_BOX_PRICE_CENTS, GIFT_BOX_COMPARE_AT_CENTS, OFERTA_LABEL } from '@/lib/prices'
 
 const TIER_META = [
   { id: 'esencial', name: 'Cuddlo Esencial', price: 129, popular: false },
@@ -11,7 +12,7 @@ const TIER_META = [
 ]
 
 const ADDON_META = [
-  { icon: '🎁', imageSlug: 'addon-caja-regalo',   price: '+25€' },
+  { icon: '🎁', imageSlug: 'addon-caja-regalo',   price: `+${(GIFT_BOX_PRICE_CENTS / 100).toFixed(2).replace('.', ',')}€`, compareAtPrice: `+${GIFT_BOX_COMPARE_AT_CENTS / 100}€` },
   { icon: '📿', imageSlug: 'addon-collar-nombre',  price: '+12€' },
   { icon: '🔑', imageSlug: 'addon-llavero',        price: '+20€' },
   { icon: '📦', imageSlug: 'addon-envio-prio',     price: '+15€' },
@@ -318,9 +319,19 @@ function PricingAddons() {
               <div className="p-4 flex flex-col gap-1.5 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm font-semibold text-ink leading-snug">{addon.name}</p>
-                  <span className="text-sm font-bold text-brown shrink-0">{ADDON_META[i].price}</span>
+                  <span className="text-sm font-bold text-brown shrink-0 text-right">
+                    {ADDON_META[i].compareAtPrice && (
+                      <span className="line-through text-ink/35 font-normal mr-1">{ADDON_META[i].compareAtPrice}</span>
+                    )}
+                    {ADDON_META[i].price}
+                  </span>
                 </div>
                 <p className="text-xs text-ink/50 leading-snug">{addon.desc}</p>
+                {ADDON_META[i].compareAtPrice && (
+                  <span className="inline-block w-fit text-[10px] px-2 py-0.5 rounded-full font-medium bg-[#8B3C3C]/10 text-[#8B3C3C]">
+                    {OFERTA_LABEL}
+                  </span>
+                )}
               </div>
             </motion.div>
           ))}

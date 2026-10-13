@@ -103,7 +103,7 @@ export const en = {
   homeProductLines: {
     sectionTitle: 'Two lines, one love',
     plush: { description: 'Handmade replica of your pet in premium plush. From €129.', buttonLabel: 'Shop collection' },
-    wear:  { description: 'Your pet on your clothes. Personalised minimalist illustration. From €39.', buttonLabel: 'Shop collection' },
+    wear:  { description: 'Your pet on your clothes. Personalised minimalist illustration. From €29.', buttonLabel: 'Shop collection' },
   },
   reviews: {
     title: 'What families say',
@@ -138,9 +138,9 @@ export const en = {
     wearSubtitle: 'Your pet on your clothes. Custom illustration, premium finish.',
     wearCta: 'See Cuddlo Wear',
     wearItems: [
-      { name: 'T-Shirt',    badge: 'Printed / Embroidered', rows: [{ label: 'Printed', price: 'from €39' }, { label: 'Embroidered', price: 'from €49' }] },
-      { name: 'Sweatshirt', badge: 'Printed / Embroidered', rows: [{ label: 'Printed', price: 'from €55' }, { label: 'Embroidered', price: 'from €69' }] },
-      { name: 'Tote Bag',   badge: 'Print only',             rows: [{ label: 'Single price', price: '€25' }] },
+      { name: 'T-Shirt',    badge: 'Printed / Embroidered', rows: [{ label: 'Printed', price: 'from €29' }, { label: 'Embroidered', price: 'from €39' }] },
+      { name: 'Sweatshirt', badge: 'Printed / Embroidered', rows: [{ label: 'Printed', price: 'from €35' }, { label: 'Embroidered', price: 'from €45' }] },
+      { name: 'Tote Bag',   badge: 'Print only',             rows: [{ label: 'Single price', price: '€19' }] },
     ],
     addonsTitle: 'Customise your order',
     addonsSubtitle: 'Add extras to any tier. Added to the final price.',

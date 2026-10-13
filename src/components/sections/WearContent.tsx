@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useCart } from '@/context/CartContext'
 import { getWearVariantId } from '@/lib/shopify'
 import { useLanguage } from '@/hooks/useLanguage'
+import { WEAR_PRICES, ADDON_NOMBRE_PRICE_CENTS, OFERTA_LABEL, bordadoSurchargeCents, formatCents } from '@/lib/prices'
 
 // ─── FadeImg helper ───────────────────────────────────────────────────────────
 
@@ -50,9 +51,18 @@ interface CartItem {
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
 const PRODUCTS = [
-  { id: 'camiseta' as const, name: 'Camiseta', badge: 'Impreso / Bordado', priceImpreso: 39, priceBordado: 49,   image: '/images/wear-camiseta-mujer-crema.png' },
-  { id: 'sudadera' as const, name: 'Sudadera', badge: 'Impreso / Bordado', priceImpreso: 55, priceBordado: 69,   image: '/images/wear-sudadera-mujer-crema.png' },
-  { id: 'tote'     as const, name: 'Tote Bag', badge: 'Solo impreso',       priceImpreso: 25, priceBordado: null, image: '/images/wear-totebag-producto.png'      },
+  { id: 'camiseta' as const, name: 'Camiseta', badge: 'Impreso / Bordado',
+    priceImpreso: WEAR_PRICES.camiseta.priceImpreso / 100, compareAtImpreso: WEAR_PRICES.camiseta.compareAtImpreso / 100,
+    priceBordado: WEAR_PRICES.camiseta.priceBordado! / 100, compareAtBordado: WEAR_PRICES.camiseta.compareAtBordado! / 100,
+    image: '/images/wear-camiseta-mujer-crema.png' },
+  { id: 'sudadera' as const, name: 'Sudadera', badge: 'Impreso / Bordado',
+    priceImpreso: WEAR_PRICES.sudadera.priceImpreso / 100, compareAtImpreso: WEAR_PRICES.sudadera.compareAtImpreso / 100,
+    priceBordado: WEAR_PRICES.sudadera.priceBordado! / 100, compareAtBordado: WEAR_PRICES.sudadera.compareAtBordado! / 100,
+    image: '/images/wear-sudadera-mujer-crema.png' },
+  { id: 'tote'     as const, name: 'Tote Bag', badge: 'Solo impreso',
+    priceImpreso: WEAR_PRICES.tote.priceImpreso / 100, compareAtImpreso: WEAR_PRICES.tote.compareAtImpreso / 100,
+    priceBordado: null as number | null, compareAtBordado: null as number | null,
+    image: '/images/wear-totebag-producto.png' },
 ]
 
 const COLORS: { id: Color; label: string; hex: string; ring: string }[] = [
@@ -62,7 +72,7 @@ const COLORS: { id: Color; label: string; hex: string; ring: string }[] = [
 ]
 
 const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
-const ADDON_NOMBRE_PRICE = 6.99
+const ADDON_NOMBRE_PRICE = ADDON_NOMBRE_PRICE_CENTS / 100
 
 // Maps Color values → filename suffix (feminine form matches actual filenames)
 const COLOR_FILE: Record<Color, string> = { crema: 'crema', blanco: 'blanca', negro: 'negra' }
@@ -349,6 +359,7 @@ export default function WearContent() {
   }, [])
 
   const isTote = product === 'tote'
+  const bordadoSurcharge = product && product !== 'tote' ? bordadoSurchargeCents(product) / 100 : 0
 
   // Derive the preview image from current selection (falls back to defaults)
   const previewSrc = (() => {
@@ -584,11 +595,19 @@ export default function WearContent() {
                       style={{ aspectRatio: '4/3' }}
                     />
                     <p className="font-serif font-semibold text-ink text-sm leading-tight">{p.name}</p>
-                    <p className="text-brown text-xs mt-0.5">Desde {p.priceImpreso}€</p>
-                    <span className={`inline-block text-[10px] px-1.5 py-0.5 rounded-full font-medium mt-1.5
-                      ${product === p.id ? 'bg-brown/10 text-brown' : 'bg-sand/20 text-brown/60'}`}>
-                      {p.badge}
-                    </span>
+                    <p className="text-brown text-xs mt-0.5">
+                      Desde <span className="line-through text-ink/35">{p.compareAtImpreso}€</span>{' '}
+                      <span className="font-semibold">{p.priceImpreso}€</span>
+                    </p>
+                    <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                      <span className={`inline-block text-[10px] px-1.5 py-0.5 rounded-full font-medium
+                        ${product === p.id ? 'bg-brown/10 text-brown' : 'bg-sand/20 text-brown/60'}`}>
+                        {p.badge}
+                      </span>
+                      <span className="inline-block text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-[#8B3C3C]/10 text-[#8B3C3C]">
+                        {OFERTA_LABEL}
+                      </span>
+                    </div>
                   </button>
                 ))}
               </div>
@@ -600,7 +619,7 @@ export default function WearContent() {
                 step={2}
                 label="Acabado"
                 done={finish !== null}
-                summary={finish ? (finish === 'impreso' ? 'Impreso' : 'Bordado (+10€)') : undefined}
+                summary={finish ? (finish === 'impreso' ? 'Impreso' : `Bordado (+${bordadoSurcharge}€)`) : undefined}
               />
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 {(['impreso', 'bordado'] as Finish[]).map(f => (
@@ -617,7 +636,7 @@ export default function WearContent() {
                     <div className="flex items-center justify-between mb-2">
                       <p className="font-serif font-semibold text-ink capitalize">{f}</p>
                       {f === 'bordado' && (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-brown/10 text-brown font-medium">+10€</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-brown/10 text-brown font-medium">+{bordadoSurcharge}€</span>
                       )}
                     </div>
                     <p className="text-sm text-ink/55 leading-relaxed">
@@ -935,12 +954,17 @@ export default function WearContent() {
             transition={{ duration: 0.5 }}
             className="mb-8"
           >
-            <h2
-              className="font-serif font-bold text-ink mb-2"
-              style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.4rem)' } as React.CSSProperties}
-            >
-              Precios
-            </h2>
+            <div className="flex items-center gap-3 flex-wrap mb-2">
+              <h2
+                className="font-serif font-bold text-ink"
+                style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.4rem)' } as React.CSSProperties}
+              >
+                Precios
+              </h2>
+              <span className="inline-block text-xs px-2.5 py-1 rounded-full font-medium bg-[#8B3C3C]/10 text-[#8B3C3C]">
+                {OFERTA_LABEL}
+              </span>
+            </div>
             <p className="text-ink/55 text-base max-w-[48ch]">
               Sin sorpresas. El precio incluye la ilustración personalizada y el envío a toda España.
             </p>
@@ -959,10 +983,16 @@ export default function WearContent() {
                 {PRODUCTS.map((p, i) => (
                   <tr key={p.id} className={`border-b border-sand/15 last:border-0 ${i % 2 === 0 ? 'bg-cream' : 'bg-[#FAF7F3]'}`}>
                     <td className="px-6 py-4 font-medium text-ink">{p.name}</td>
-                    <td className="px-6 py-4 text-center font-semibold text-brown">{p.priceImpreso}€</td>
+                    <td className="px-6 py-4 text-center">
+                      <span className="line-through text-ink/35 mr-1.5">{p.compareAtImpreso}€</span>
+                      <span className="font-semibold text-brown">{p.priceImpreso}€</span>
+                    </td>
                     <td className="px-6 py-4 text-center">
                       {p.priceBordado
-                        ? <span className="font-semibold text-brown">{p.priceBordado}€</span>
+                        ? <>
+                            <span className="line-through text-ink/35 mr-1.5">{p.compareAtBordado}€</span>
+                            <span className="font-semibold text-brown">{p.priceBordado}€</span>
+                          </>
                         : <span className="text-ink/30">—</span>}
                     </td>
                   </tr>

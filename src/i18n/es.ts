@@ -103,7 +103,7 @@ export const es = {
   homeProductLines: {
     sectionTitle: 'Dos líneas, un solo amor',
     plush: { description: 'Réplica artesanal de tu mascota en peluche premium. Desde 129€.', buttonLabel: 'Ver colección' },
-    wear:  { description: 'Tu mascota en tu ropa. Ilustración minimalista personalizada. Desde 39€.', buttonLabel: 'Ver colección' },
+    wear:  { description: 'Tu mascota en tu ropa. Ilustración minimalista personalizada. Desde 29€.', buttonLabel: 'Ver colección' },
   },
   reviews: {
     title: 'Lo que dicen las familias',
@@ -138,9 +138,9 @@ export const es = {
     wearSubtitle: 'Tu mascota en tu ropa. Ilustración personalizada, acabado premium.',
     wearCta: 'Ver Cuddlo Wear',
     wearItems: [
-      { name: 'Camiseta',  badge: 'Impreso / Bordado', rows: [{ label: 'Impreso', price: 'desde 39€' }, { label: 'Bordado', price: 'desde 49€' }] },
-      { name: 'Sudadera',  badge: 'Impreso / Bordado', rows: [{ label: 'Impreso', price: 'desde 55€' }, { label: 'Bordado', price: 'desde 69€' }] },
-      { name: 'Tote Bag',  badge: 'Solo impreso',       rows: [{ label: 'Precio único', price: '25€' }] },
+      { name: 'Camiseta',  badge: 'Impreso / Bordado', rows: [{ label: 'Impreso', price: 'desde 29€' }, { label: 'Bordado', price: 'desde 39€' }] },
+      { name: 'Sudadera',  badge: 'Impreso / Bordado', rows: [{ label: 'Impreso', price: 'desde 35€' }, { label: 'Bordado', price: 'desde 45€' }] },
+      { name: 'Tote Bag',  badge: 'Solo impreso',       rows: [{ label: 'Precio único', price: '19€' }] },
     ],
     addonsTitle: 'Personaliza tu pedido',
     addonsSubtitle: 'Añade extras a cualquier tier. Se suman al precio final.',

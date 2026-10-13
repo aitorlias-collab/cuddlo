@@ -1,16 +1,17 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { WEAR_PRICES } from '@/lib/prices'
 
 const PRODUCTS = [
   { label: 'Cuddlo Esencial', price: 129 },
   { label: 'Cuddlo Regalo',   price: 155 },
   { label: 'Cuddlo Completo', price: 179 },
-  { label: 'Camiseta',        price: 39  },
-  { label: 'Camiseta Bordada', price: 49 },
-  { label: 'Sudadera',        price: 55  },
-  { label: 'Sudadera Bordada', price: 69 },
-  { label: 'Tote Bag',        price: 25  },
+  { label: 'Camiseta',         price: WEAR_PRICES.camiseta.priceImpreso / 100 },
+  { label: 'Camiseta Bordada', price: WEAR_PRICES.camiseta.priceBordado! / 100 },
+  { label: 'Sudadera',         price: WEAR_PRICES.sudadera.priceImpreso / 100 },
+  { label: 'Sudadera Bordada', price: WEAR_PRICES.sudadera.priceBordado! / 100 },
+  { label: 'Tote Bag',         price: WEAR_PRICES.tote.priceImpreso / 100 },
 ]
 
 const IMAGE_SLOTS = [
