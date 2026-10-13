@@ -18,6 +18,9 @@ export const WEAR_PRICES: Record<WearProductId, ProductPricing> = {
 
 export const ADDON_NOMBRE_PRICE_CENTS = 699
 
+export const SHIPPING_ES_CENTS = 499
+export const SHIPPING_EU_CENTS = 999
+
 export const GIFT_BOX_PRICE_CENTS = 999
 export const GIFT_BOX_COMPARE_AT_CENTS = 2500
 

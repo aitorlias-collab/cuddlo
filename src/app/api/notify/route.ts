@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
+import { SHIPPING_ES_CENTS, formatCents } from '@/lib/prices'
 
 interface WearCartItem {
   productName: string
@@ -7,7 +8,9 @@ interface WearCartItem {
   gender: string | null
   colorLabel: string
   size: string | null
-  price: number
+  priceCents: number
+  addOnNombre?: string
+  addOnNombrePriceCents?: number
 }
 
 interface NotifyPayload {
@@ -20,7 +23,9 @@ interface NotifyPayload {
 
 function buildEmailHtml({ nombre, email, nombreMascota, fotos, wearCart }: NotifyPayload): string {
   const isWear = Array.isArray(wearCart) && wearCart.length > 0
-  const wearTotal = isWear ? wearCart!.reduce((s, i) => s + i.price, 0) : 0
+  const wearSubtotalCents = isWear ? wearCart!.reduce((s, i) => s + i.priceCents + (i.addOnNombrePriceCents ?? 0), 0) : 0
+  const wearShippingCents = isWear ? SHIPPING_ES_CENTS : 0
+  const wearTotalCents = wearSubtotalCents + wearShippingCents
   const photoThumbs = fotos
     .map(
       (url) =>
@@ -89,12 +94,26 @@ function buildEmailHtml({ nombre, email, nombreMascota, fotos, wearCart }: Notif
                     · ${item.colorLabel}
                     ${item.size ? ` · Talla ${item.size}` : ''}
                   </td>
-                  <td style="padding:10px 16px;font-size:13px;font-weight:600;color:#8B5E3C;text-align:right;white-space:nowrap;">${item.price}€</td>
+                  <td style="padding:10px 16px;font-size:13px;font-weight:600;color:#8B5E3C;text-align:right;white-space:nowrap;">${formatCents(item.priceCents)}</td>
                 </tr>
+                ${item.addOnNombre ? `
+                <tr style="background:${i % 2 === 0 ? '#FDFAF7' : '#ffffff'};">
+                  <td style="padding:0 16px 10px;font-size:12px;color:#8B5E3C;">✦ Nombre: ${item.addOnNombre}</td>
+                  <td style="padding:0 16px 10px;font-size:12px;font-weight:600;color:#8B5E3C;text-align:right;white-space:nowrap;">${formatCents(item.addOnNombrePriceCents ?? 0)}</td>
+                </tr>
+                ` : ''}
               `).join('')}
               <tr style="background:#F5EFE6;border-top:1px solid #E8DDD4;">
+                <td style="padding:8px 16px 0;font-size:12px;color:#2C1810;">Subtotal</td>
+                <td style="padding:8px 16px 0;font-size:13px;color:#2C1810;text-align:right;">${formatCents(wearSubtotalCents)}</td>
+              </tr>
+              <tr style="background:#F5EFE6;">
+                <td style="padding:0 16px 8px;font-size:12px;color:#2C1810;">Envío</td>
+                <td style="padding:0 16px 8px;font-size:13px;color:#2C1810;text-align:right;">${formatCents(wearShippingCents)}</td>
+              </tr>
+              <tr style="background:#F5EFE6;border-top:1px solid #E8DDD4;">
                 <td style="padding:10px 16px;font-size:13px;font-weight:600;color:#2C1810;">Total</td>
-                <td style="padding:10px 16px;font-size:15px;font-weight:700;color:#2C1810;text-align:right;">${wearTotal}€</td>
+                <td style="padding:10px 16px;font-size:15px;font-weight:700;color:#2C1810;text-align:right;">${formatCents(wearTotalCents)}</td>
               </tr>
             </table>
             ` : ''}

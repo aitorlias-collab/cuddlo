@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useCart } from '@/context/CartContext'
 import { getWearVariantId } from '@/lib/shopify'
 import { useLanguage } from '@/hooks/useLanguage'
-import { WEAR_PRICES, ADDON_NOMBRE_PRICE_CENTS, OFERTA_LABEL, bordadoSurchargeCents, formatCents } from '@/lib/prices'
+import { WEAR_PRICES, ADDON_NOMBRE_PRICE_CENTS, SHIPPING_ES_CENTS, OFERTA_LABEL, bordadoSurchargeCents, formatCents } from '@/lib/prices'
 
 // ─── FadeImg helper ───────────────────────────────────────────────────────────
 
@@ -44,8 +44,9 @@ interface CartItem {
   color: Color
   colorLabel: string
   size: Size | null
-  price: number
+  priceCents: number
   addOnNombre?: string
+  addOnNombrePriceCents?: number
 }
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
@@ -72,7 +73,6 @@ const COLORS: { id: Color; label: string; hex: string; ring: string }[] = [
 ]
 
 const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
-const ADDON_NOMBRE_PRICE = ADDON_NOMBRE_PRICE_CENTS / 100
 
 // Maps Color values → filename suffix (feminine form matches actual filenames)
 const COLOR_FILE: Record<Color, string> = { crema: 'crema', blanco: 'blanca', negro: 'negra' }
@@ -90,8 +90,8 @@ const WEAR_STEPS = [
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
 
-function getPrice(product: Product, finish: Finish): number {
-  const p = PRODUCTS.find(x => x.id === product)!
+function getPriceCents(product: Product, finish: Finish): number {
+  const p = WEAR_PRICES[product]
   return finish === 'bordado' && p.priceBordado ? p.priceBordado : p.priceImpreso
 }
 
@@ -227,7 +227,7 @@ function CartRow({ item, onRemove }: { item: CartItem; onRemove: () => void }) {
           <p className="font-medium text-sm text-ink">{item.productName}</p>
           <p className="text-xs text-ink/50 mt-0.5 truncate">{itemDescription(item)}</p>
         </div>
-        <p className="font-serif font-semibold text-brown text-base shrink-0">{item.price}€</p>
+        <p className="font-serif font-semibold text-brown text-base shrink-0">{formatCents(item.priceCents)}</p>
         <button
           onClick={onRemove}
           aria-label={`Eliminar ${item.productName}`}
@@ -244,7 +244,7 @@ function CartRow({ item, onRemove }: { item: CartItem; onRemove: () => void }) {
               ✦ Nombre: <span className="font-medium">{item.addOnNombre}</span>
             </p>
           </div>
-          <p className="text-xs font-medium text-brown shrink-0">+{ADDON_NOMBRE_PRICE.toFixed(2).replace('.', ',')}€</p>
+          <p className="text-xs font-medium text-brown shrink-0">+{formatCents(item.addOnNombrePriceCents ?? ADDON_NOMBRE_PRICE_CENTS)}</p>
           <div className="w-6 shrink-0" />
         </div>
       )}
@@ -360,6 +360,7 @@ export default function WearContent() {
 
   const isTote = product === 'tote'
   const bordadoSurcharge = product && product !== 'tote' ? bordadoSurchargeCents(product) / 100 : 0
+  const currentPetName = nombreMascota || customNombre
 
   // Derive the preview image from current selection (falls back to defaults)
   const previewSrc = (() => {
@@ -420,7 +421,7 @@ export default function WearContent() {
     const productData  = PRODUCTS.find(p => p.id === product)!
     const colorData    = COLORS.find(c => c.id === color)!
     const effectFinish: Finish = isTote ? 'impreso' : (finish ?? 'impreso')
-    const petName = nombreMascota || customNombre
+    const petName = currentPetName
 
     const item: CartItem = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -431,8 +432,8 @@ export default function WearContent() {
       color,
       colorLabel: colorData.label,
       size: isTote ? null : size,
-      price: getPrice(product, effectFinish),
-      ...(addNombre && petName ? { addOnNombre: petName } : {}),
+      priceCents: getPriceCents(product, effectFinish),
+      ...(addNombre && petName ? { addOnNombre: petName, addOnNombrePriceCents: ADDON_NOMBRE_PRICE_CENTS } : {}),
     }
 
     setCart(prev => [...prev, item])
@@ -474,7 +475,9 @@ export default function WearContent() {
     setCart(prev => prev.filter(item => item.id !== id))
   }
 
-  const total = cart.reduce((sum, item) => sum + item.price + (item.addOnNombre ? ADDON_NOMBRE_PRICE : 0), 0)
+  const subtotalCents = cart.reduce((sum, item) => sum + item.priceCents + (item.addOnNombrePriceCents ?? 0), 0)
+  const shippingCents = cart.length > 0 ? SHIPPING_ES_CENTS : 0
+  const totalCents = subtotalCents + shippingCents
 
   return (
     <>
@@ -821,9 +824,17 @@ export default function WearContent() {
                     </p>
                     <p className="text-brown font-bold text-2xl font-serif mt-1">
                       {product && (isTote ? 'impreso' : finish)
-                        ? getPrice(product, isTote ? 'impreso' : (finish ?? 'impreso')) + '€'
+                        ? formatCents(
+                            getPriceCents(product, isTote ? 'impreso' : (finish ?? 'impreso'))
+                            + (addNombre && currentPetName ? ADDON_NOMBRE_PRICE_CENTS : 0)
+                          )
                         : ''}
                     </p>
+                    {addNombre && currentPetName && (
+                      <p className="text-xs text-brown/70 mt-0.5">
+                        Incluye nombre «{currentPetName}» (+{formatCents(ADDON_NOMBRE_PRICE_CENTS)})
+                      </p>
+                    )}
                   </div>
                   <button
                     onClick={handleAddToCart}
@@ -909,9 +920,21 @@ export default function WearContent() {
 
                   {/* Total + CTAs */}
                   <div className="px-5 sm:px-6 py-5 bg-[#FAF7F3] border-t border-sand/20">
-                    <div className="flex items-center justify-between mb-4">
-                      <p className="text-ink/55 text-sm">Total del pedido</p>
-                      <p className="font-serif font-bold text-ink text-2xl">{total}€</p>
+                    <div className="flex flex-col gap-1.5 mb-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-ink/55 text-sm">Subtotal</p>
+                        <p className="text-ink/70 text-sm">{formatCents(subtotalCents)}</p>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-ink/55 text-sm">Envío</p>
+                        <p className="text-ink/70 text-sm">{formatCents(shippingCents)}</p>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-sand/20">
+                        <p className="text-ink/55 text-sm">Total del pedido</p>
+                        <p className="font-serif font-bold text-ink text-xl sm:text-2xl text-right break-words">
+                          {formatCents(totalCents)}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex flex-col sm:flex-row gap-3">
                       <button

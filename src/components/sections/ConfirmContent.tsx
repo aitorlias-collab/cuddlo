@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import ProgressBar from '@/components/ui/ProgressBar'
 import { useLanguage } from '@/hooks/useLanguage'
+import { SHIPPING_ES_CENTS, formatCents } from '@/lib/prices'
 
 interface Lead {
   nombre: string
@@ -63,7 +64,9 @@ interface WearCartItem {
   gender: string | null
   colorLabel: string
   size: string | null
-  price: number
+  priceCents: number
+  addOnNombre?: string
+  addOnNombrePriceCents?: number
 }
 
 export default function ConfirmContent() {
@@ -101,7 +104,9 @@ export default function ConfirmContent() {
   const petName = lead?.mascota || t.upload.titleFallback
   const firstName = lead?.nombre?.split(' ')[0] ?? ''
   const isWear = wearCart.length > 0
-  const wearTotal = wearCart.reduce((sum, item) => sum + item.price, 0)
+  const wearSubtotalCents = wearCart.reduce((sum, item) => sum + item.priceCents + (item.addOnNombrePriceCents ?? 0), 0)
+  const wearShippingCents = isWear ? SHIPPING_ES_CENTS : 0
+  const wearTotalCents = wearSubtotalCents + wearShippingCents
 
   const p = t.confirm
 
@@ -230,21 +235,41 @@ export default function ConfirmContent() {
               </p>
               <div className="flex flex-col gap-2">
                 {wearCart.map(item => (
-                  <div key={item.id} className="flex items-center justify-between text-sm">
-                    <span className="text-ink/70">
-                      {item.productName}
-                      {item.gender ? ` · ${item.gender}` : ''}
-                      {' · '}{finishLabel(item.finish)}
-                      {' · '}{item.colorLabel}
-                      {item.size ? ` · ${item.size}` : ''}
-                    </span>
-                    <span className="font-semibold text-brown ml-3 shrink-0">{item.price}€</span>
+                  <div key={item.id}>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-ink/70">
+                        {item.productName}
+                        {item.gender ? ` · ${item.gender}` : ''}
+                        {' · '}{finishLabel(item.finish)}
+                        {' · '}{item.colorLabel}
+                        {item.size ? ` · ${item.size}` : ''}
+                      </span>
+                      <span className="font-semibold text-brown ml-3 shrink-0">{formatCents(item.priceCents)}</span>
+                    </div>
+                    {item.addOnNombre && (
+                      <div className="flex items-center justify-between text-xs mt-0.5 pl-3">
+                        <span className="text-ink/50">✦ Nombre: {item.addOnNombre}</span>
+                        <span className="font-medium text-brown/80 ml-3 shrink-0">
+                          +{formatCents(item.addOnNombrePriceCents ?? 0)}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
-              <div className="flex justify-between items-center mt-3 pt-3 border-t border-sand/20">
-                <span className="text-xs text-ink/45">{p.total}</span>
-                <span className="font-serif font-bold text-ink">{wearTotal}€</span>
+              <div className="flex flex-col gap-1 mt-3 pt-3 border-t border-sand/20">
+                <div className="flex justify-between items-center text-xs text-ink/45">
+                  <span>Subtotal</span>
+                  <span>{formatCents(wearSubtotalCents)}</span>
+                </div>
+                <div className="flex justify-between items-center text-xs text-ink/45">
+                  <span>Envío</span>
+                  <span>{formatCents(wearShippingCents)}</span>
+                </div>
+                <div className="flex justify-between items-center mt-1">
+                  <span className="text-xs text-ink/45">{p.total}</span>
+                  <span className="font-serif font-bold text-ink">{formatCents(wearTotalCents)}</span>
+                </div>
               </div>
             </div>
           )}
