@@ -98,6 +98,11 @@ export default function Studio() {
   const [acabado, setAcabado] = useState<Acabado>('impreso')
   const [anadiendo, setAnadiendo] = useState(false)
   const [errorCarrito, setErrorCarrito] = useState<string | null>(null)
+  // Fotos realistas ya creadas: "disenoId|clave" → url
+  const [fotos, setFotos] = useState<Record<string, string>>({})
+  const [creandoFoto, setCreandoFoto] = useState<string | null>(null)
+  const [errorFoto, setErrorFoto] = useState<string | null>(null)
+  const autoFoto = useRef<string | null>(null)
 
   // ── Sesión ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -163,6 +168,38 @@ export default function Studio() {
       setGenerando(false)
     }
   }
+
+  const claveFoto = actual
+    ? `${actual.id}|${prenda === 'tote' ? `tote-${tamano}-${acabado}` : `${prenda}-${corte}-${color}-${tamano}-${acabado}`}`
+    : null
+  const fotoActual = claveFoto ? fotos[claveFoto] : undefined
+
+  const crearFoto = useCallback(async () => {
+    if (!session || !actual || !claveFoto || fotos[claveFoto] || creandoFoto) return
+    setCreandoFoto(claveFoto); setErrorFoto(null)
+    try {
+      const res = await fetch('/api/mockup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ designId: actual.id, prenda, color, corte, tamano, acabado }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json.url) { setErrorFoto(json.error ?? 'No se ha podido crear la foto.'); return }
+      setFotos(f => ({ ...f, [claveFoto]: json.url }))
+    } catch {
+      setErrorFoto('Se ha cortado la conexión. Prueba otra vez.')
+    } finally {
+      setCreandoFoto(null)
+    }
+  }, [session, actual, claveFoto, fotos, creandoFoto, prenda, color, corte, tamano, acabado])
+
+  // Al tener un diseño nuevo, crea automáticamente su primera foto realista
+  useEffect(() => {
+    if (actual && autoFoto.current !== actual.id && !creandoFoto) {
+      autoFoto.current = actual.id
+      crearFoto()
+    }
+  }, [actual, crearFoto, creandoFoto])
 
   const anadirAlCarrito = async () => {
     if (!actual) return
@@ -281,9 +318,27 @@ export default function Studio() {
             </figure>
             <figure>
               <p className="text-sm font-semibold text-ink mb-3">En la prenda</p>
-              <div className="aspect-square rounded-2xl border border-sand/40 bg-white flex items-center justify-center p-3">
-                <Mockup prenda={prenda} color={color} tamano={tamano} renderUrl={actual?.render_url ?? null} tintaClara={tintaClara} />
+              <div className="relative aspect-square rounded-2xl border border-sand/40 bg-white flex items-center justify-center overflow-hidden">
+                {fotoActual
+                  ? <a href={fotoActual} target="_blank" rel="noopener noreferrer" className="w-full h-full">
+                      <img src={fotoActual} alt="Tu diseño en la prenda" className="w-full h-full object-cover" />
+                    </a>
+                  : <div className="p-3 w-full">
+                      <Mockup prenda={prenda} color={color} tamano={tamano} renderUrl={actual?.render_url ?? null} tintaClara={tintaClara} />
+                    </div>}
+                {creandoFoto === claveFoto && (
+                  <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
+                    <span className="text-sm text-ink/70 animate-pulse px-6 text-center">Poniéndolo en la prenda real…</span>
+                  </div>
+                )}
               </div>
+              {actual && !fotoActual && creandoFoto !== claveFoto && (
+                <button type="button" onClick={crearFoto} disabled={!!creandoFoto}
+                  className="mt-2 w-full rounded-full border border-brown text-brown py-2 text-xs font-medium hover:bg-brown hover:text-cream transition-colors disabled:opacity-50">
+                  Ver en foto real
+                </button>
+              )}
+              {errorFoto && <p className="text-xs text-red-700 mt-1 text-center">{errorFoto}</p>}
               <figcaption className="text-xs text-ink/60 mt-2 text-center">
                 {PRENDAS.find(p => p.id === prenda)?.nombre}{prenda !== 'tote' && ` ${COLORES.find(c => c.id === color)?.nombre.toLowerCase()}`}
                 {' · '}{tamano === 'pequeno' ? 'logo pequeño' : 'logo grande'}

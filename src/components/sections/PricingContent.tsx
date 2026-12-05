@@ -173,7 +173,7 @@ function PricingTiers() {
                 </ul>
 
                 <a
-                  href="/register"
+                  href="/crea"
                   className={`w-full py-3.5 rounded-full text-sm font-medium text-center transition-all duration-200 ${
                     tier.popular
                       ? 'bg-sand text-ink hover:bg-[#B8976F]'
@@ -397,7 +397,7 @@ function PricingCTA() {
           {t.pricing.ctaSubtitle}
         </p>
         <a
-          href="/register"
+          href="/crea"
           className="bg-sand text-ink px-10 py-5 rounded-full text-base font-medium
                      hover:bg-[#B8976F] transition-colors duration-200"
         >
@@ -420,9 +420,7 @@ export default function PricingContent() {
   return (
     <>
       <PricingHero />
-      <PricingTiers />
       <WearPricing />
-      <PricingAddons />
       <PricingFAQ />
       <PricingCTA />
     </>

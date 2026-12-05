@@ -5,7 +5,6 @@ import Studio from '@/components/crea/Studio'
 export const metadata = {
   title: 'Crea tu diseño — Cuddlo',
   description: 'Sube una foto de tu mascota y mira al momento cómo queda en tu sudadera, camiseta o tote.',
-  robots: { index: false }, // hasta que Aitor lo publique
 }
 
 export default function CreaPage() {

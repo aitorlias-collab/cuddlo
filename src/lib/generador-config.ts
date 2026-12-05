@@ -14,6 +14,9 @@ export const GEN_CONFIG = {
   /** Modelo y calidad de OpenAI (se deciden en la prueba de calidad) */
   model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.5-flare',
   quality: (process.env.OPENAI_IMAGE_QUALITY || 'medium') as 'low' | 'medium' | 'high',
+  /** Fotos realistas en prenda por cuenta en 24 h, y tope global diario */
+  mockupUserDaily: num(process.env.GEN_MOCKUP_USER_DAILY, 12),
+  mockupGlobalDaily: num(process.env.GEN_MOCKUP_GLOBAL_DAILY, 500),
   /** Foto de entrada: tamaño máximo */
   maxPhotoBytes: 10 * 1024 * 1024,
 }

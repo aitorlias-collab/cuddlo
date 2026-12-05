@@ -7,9 +7,9 @@ import HomeHowItWorks from '@/components/sections/HomeHowItWorks'
 import HomeFinalCTA from '@/components/sections/HomeFinalCTA'
 
 export const metadata: Metadata = {
-  title: 'Cuddlo — Personalización premium para tu mascota',
+  title: 'Cuddlo — Tu mascota, en tu ropa',
   description:
-    'Peluches artesanales y ropa minimalista creados a partir de las fotos de tu mascota. Aprueba antes de pagar.',
+    'Sudaderas, camisetas y tote bags con la ilustración de tu mascota. Sube una foto y mira tu diseño en la prenda al momento.',
 }
 
 export default function HomePage() {

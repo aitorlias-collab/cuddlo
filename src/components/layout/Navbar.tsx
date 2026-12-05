@@ -13,7 +13,7 @@ export default function Navbar() {
   const { t, lang, setLang } = useLanguage()
 
   const NAV_LINKS = [
-    { label: t.nav.plush,   href: '/plush' },
+    { label: t.nav.crea,    href: '/crea' },
     { label: t.nav.wear,    href: '/wear' },
     { label: t.nav.pricing, href: '/pricing' },
   ]
@@ -81,7 +81,7 @@ export default function Navbar() {
 
           {/* CTA — desktop */}
           <a
-            href="/register"
+            href="/crea"
             className="hidden md:inline-flex bg-brown text-cream px-6 py-2.5 rounded-full text-sm font-medium
                        hover:bg-[#7A5235] transition-colors duration-200"
           >
@@ -146,7 +146,7 @@ export default function Navbar() {
           </button>
 
           <a
-            href="/register"
+            href="/crea"
             onClick={() => setMenuOpen(false)}
             className="mt-2 bg-brown text-cream px-6 py-3 rounded-full text-sm font-medium text-center
                        hover:bg-[#7A5235] transition-colors duration-200"

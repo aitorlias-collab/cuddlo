@@ -32,11 +32,11 @@ export default function HomeFinalCTA() {
 
           <div className="flex flex-col sm:flex-row gap-4 items-center">
             <a
-              href="/plush"
-              className="border-2 border-cream/25 text-cream px-9 py-4 rounded-full text-base font-medium
-                         hover:bg-cream hover:text-ink transition-all duration-300"
+              href="/crea"
+              className="bg-sand text-ink px-9 py-4 rounded-full text-base font-medium
+                         hover:bg-[#B8976F] transition-all duration-300"
             >
-              {t.homeFinalCTA.ctaPlush}
+              {t.homeFinalCTA.ctaCrea}
             </a>
             <a
               href="/wear"
