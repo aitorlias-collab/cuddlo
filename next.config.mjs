@@ -7,6 +7,9 @@ const nextConfig = {
     RESEND_TO: 'hello@cuddlo.pet',
     RESEND_FROM: 'hello@cuddlo.pet',
     NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN: 'cxrkkh-q2.myshopify.com',
+    // Supabase (generador /crea). Son públicas: la seguridad la da RLS + la service role secreta.
+    NEXT_PUBLIC_SUPABASE_URL: 'https://simzhduljpbuhcdkngyz.supabase.co',
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: 'sb_publishable_Hnavrvi40FJQzb9BihF6pw_65fJ7g9b',
   },
   images: {
     remotePatterns: [
