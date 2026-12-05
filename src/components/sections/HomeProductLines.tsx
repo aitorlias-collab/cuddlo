@@ -15,8 +15,9 @@ type Line = {
 }
 
 const LINES_META = [
-  { id: 'plush', title: 'Cuddlo Plush', href: '/plush', imageSrc: '/images/hero.jpg', imageAlt: 'Dachshund y su réplica en peluche — Cuddlo Plush' },
-  { id: 'wear',  title: 'Cuddlo Wear',  href: '/wear',  imageSrc: '/images/wear-hero.png', imageAlt: 'Ropa personalizada con ilustración de tu mascota — Cuddlo Wear' },
+  { id: 'sudadera', href: '/crea', imageSrc: '/images/wear-sudadera-mujer-crema.png', imageAlt: 'Sudadera Cuddlo con la ilustración de una mascota' },
+  { id: 'camiseta', href: '/crea', imageSrc: '/images/wear-camiseta-hombre-crema.png', imageAlt: 'Camiseta Cuddlo con la ilustración de una mascota' },
+  { id: 'tote',     href: '/crea', imageSrc: '/images/wear-totebag.png',              imageAlt: 'Tote bag Cuddlo con la ilustración de una mascota' },
 ]
 
 function ProductCard({ line, index }: { line: Line; index: number }) {
@@ -42,7 +43,7 @@ function ProductCard({ line, index }: { line: Line; index: number }) {
                    transition-colors duration-500"
       />
 
-      <div className="relative w-full flex-shrink-0 overflow-hidden" style={{ aspectRatio: '4/3' }}>
+      <div className="relative w-full flex-shrink-0 overflow-hidden" style={{ aspectRatio: '4/5' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={line.imageSrc}
@@ -84,10 +85,12 @@ export default function HomeProductLines() {
   const titleRef = useRef(null)
   const titleInView = useInView(titleRef, { once: true, margin: '-60px' })
 
-  const lines: Line[] = [
-    { ...LINES_META[0], description: t.homeProductLines.plush.description, buttonLabel: t.homeProductLines.plush.buttonLabel },
-    { ...LINES_META[1], description: t.homeProductLines.wear.description,  buttonLabel: t.homeProductLines.wear.buttonLabel },
-  ]
+  const lines: Line[] = LINES_META.map((m, i) => ({
+    ...m,
+    title: t.homeProductLines.items[i].title,
+    description: t.homeProductLines.items[i].description,
+    buttonLabel: t.homeProductLines.buttonLabel,
+  }))
 
   return (
     <section id="product-lines" className="bg-cream py-28 lg:py-36">
@@ -111,7 +114,7 @@ export default function HomeProductLines() {
           </h2>
         </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {lines.map((line, i) => (
             <ProductCard key={line.id} line={line} index={i} />
           ))}

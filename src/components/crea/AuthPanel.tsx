@@ -1,0 +1,73 @@
+'use client'
+
+// Google se muestra cuando el proveedor esté activado en Supabase (NEXT_PUBLIC_GOOGLE_AUTH=1)
+const GOOGLE_ACTIVO = process.env.NEXT_PUBLIC_GOOGLE_AUTH === '1'
+
+import { useState } from 'react'
+import { supabaseBrowser } from '@/lib/supabase-browser'
+
+export default function AuthPanel() {
+  const [email, setEmail] = useState('')
+  const [estado, setEstado] = useState<'idle' | 'enviando' | 'enviado' | 'error'>('idle')
+  const [error, setError] = useState<string | null>(null)
+  const sb = supabaseBrowser()
+
+  if (!sb) {
+    return <p className="text-sm text-ink/60">El registro aún no está configurado.</p>
+  }
+
+  const volverA = typeof window !== 'undefined' ? `${window.location.origin}/crea` : undefined
+
+  const conGoogle = async () => {
+    setError(null)
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volverA } })
+    if (error) setError('No se ha podido abrir Google. Prueba con tu email.')
+  }
+
+  const conEmail = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setEstado('enviando'); setError(null)
+    const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: volverA } })
+    if (error) { setEstado('error'); setError('No hemos podido enviar el enlace. Revisa el email.') }
+    else setEstado('enviado')
+  }
+
+  return (
+    <div className="bg-white/70 border border-sand/30 rounded-3xl p-8 max-w-md mx-auto text-center shadow-[0_4px_24px_rgba(44,24,16,0.06)]">
+      <h2 className="font-serif text-2xl text-ink mb-2">Crea tu cuenta gratis</h2>
+      <p className="text-sm text-ink/60 mb-6">Así guardamos tus diseños. Tienes 3 diseños gratis.</p>
+
+      {GOOGLE_ACTIVO && (<>
+      <button onClick={conGoogle}
+        className="w-full flex items-center justify-center gap-3 border border-sand/50 bg-white rounded-full py-3 text-sm font-medium text-ink hover:border-brown transition-colors">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        Continuar con Google
+      </button>
+
+      <div className="flex items-center gap-3 my-5 text-xs text-ink/40">
+        <span className="flex-1 h-px bg-sand/40" /> o con tu email <span className="flex-1 h-px bg-sand/40" />
+      </div>
+      </>)}
+
+      {estado === 'enviado' ? (
+        <p className="text-sm text-ink bg-lavender rounded-2xl p-4">
+          Te hemos enviado un enlace a <strong>{email}</strong>. Ábrelo desde este dispositivo para entrar.
+        </p>
+      ) : (
+        <form onSubmit={conEmail} className="flex flex-col gap-3">
+          <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@email.com"
+            className="w-full rounded-full border border-sand/50 bg-white px-5 py-3 text-sm text-ink focus:outline-none focus:border-brown" />
+          <button type="submit" disabled={estado === 'enviando'}
+            className="w-full rounded-full bg-brown text-cream py-3 text-sm font-medium hover:bg-[#6F4A2F] transition-colors disabled:opacity-60">
+            {estado === 'enviando' ? 'Enviando…' : 'Recibir enlace de acceso'}
+          </button>
+        </form>
+      )}
+      {error && <p className="text-xs text-red-700 mt-3">{error}</p>}
+      <p className="text-[11px] text-ink/40 mt-5">
+        Al continuar aceptas los <a href="/legal/terminos" className="underline">términos</a> y la{' '}
+        <a href="/legal/privacidad" className="underline">política de privacidad</a>.
+      </p>
+    </div>
+  )
+}

@@ -15,10 +15,6 @@ const item = {
 export default function HomeHero() {
   const { t } = useLanguage()
 
-  const scrollToLines = () => {
-    document.getElementById('product-lines')?.scrollIntoView({ behavior: 'smooth' })
-  }
-
   return (
     <section
       className="relative pt-40 pb-32 lg:pt-48 lg:pb-40"
@@ -70,15 +66,21 @@ export default function HomeHero() {
             {t.homeHero.subtitle}
           </motion.p>
 
-          <motion.div variants={item}>
-            <button
-              onClick={scrollToLines}
+          <motion.div variants={item} className="flex flex-col sm:flex-row items-center gap-4">
+            <a
+              href="/crea"
               className="bg-brown text-cream px-11 py-4 rounded-full text-base font-medium
-                         hover:bg-[#7A5235] transition-colors duration-300 cursor-pointer
+                         hover:bg-[#7A5235] transition-colors duration-300
                          shadow-[0_4px_20px_rgba(139,94,60,0.22)]"
             >
               {t.homeHero.cta}
-            </button>
+            </a>
+            <a
+              href="#product-lines"
+              className="text-brown px-6 py-4 text-base font-medium underline-offset-4 hover:underline"
+            >
+              {t.homeHero.ctaSecondary}
+            </a>
           </motion.div>
         </motion.div>
       </div>

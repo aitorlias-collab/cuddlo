@@ -23,9 +23,9 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: 'Cuddlo — El peluche personalizado de tu mascota',
+  title: 'Cuddlo — Tu mascota, en tu ropa',
   description:
-    'Convierte a tu perro o gato en un peluche único y premium. Envía fotos, aprueba el render, y recibe tu réplica en 3–4 semanas.',
+    'Sudaderas, camisetas y tote bags con la ilustración de tu mascota. Crea tu diseño gratis y míralo en la prenda al momento.',
   icons: {
     icon: '/favicon.png',
     apple: '/favicon.png',
