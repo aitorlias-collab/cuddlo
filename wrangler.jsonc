@@ -1,0 +1,32 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": ".open-next/worker.js",
+	"name": "cuddlo",
+	"compatibility_date": "2026-12-03",
+	// Cloudflare Workers Builds ejecuta "npm run build" y luego wrangler; este paso genera .open-next
+	"build": { "command": "npx opennextjs-cloudflare build" },
+	// No borrar las variables de texto puestas en el panel de Cloudflare
+	"keep_vars": true,
+	"observability": { "enabled": true },
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			// Self-reference service binding, the service name must match the worker name
+			// see https://opennext.js.org/cloudflare/caching
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "cuddlo"
+		}
+	],
+	"images": {
+		// Enable image optimization
+		// see https://opennext.js.org/cloudflare/howtos/image
+		"binding": "IMAGES"
+	}
+}
