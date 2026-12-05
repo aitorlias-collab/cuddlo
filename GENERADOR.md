@@ -29,6 +29,7 @@ Hasta que se configuren las claves, muestra "El registro aún no está configura
 4. **Cloudflare** (Workers → cuddlo → Settings → Variables):
    - Texto: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (o añadirlas a `next.config.mjs`).
    - Secret: `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`. (configuradas el 05/12/2026 para Production y Previews)
+   - Ojo: las versiones de prueba (Previews Base) tienen sus propias copias de los secretos; al cambiar uno hay que cambiarlo en Production y en Previews, y subir una versión nueva.
 5. **Prompts**: sustituir los de `src/lib/estilos.ts` por los de Aitor.
 6. Probar en la URL de preview y, si todo va bien, enlazar `/crea` desde la home y quitar el `noindex`.
 
