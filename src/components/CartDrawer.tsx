@@ -137,9 +137,9 @@ export default function CartDrawer() {
                           {line.variantTitle !== 'Default Title' && (
                             <p className="text-xs text-ink/50 mt-0.5 truncate">{line.variantTitle}</p>
                           )}
-                          {line.attributes.length > 0 && (
+                          {line.attributes.some(a => !a.key.startsWith('_')) && (
                             <p className="text-xs text-ink/40 mt-0.5 truncate">
-                              {line.attributes.map(a => a.value).join(' · ')}
+                              {line.attributes.filter(a => !a.key.startsWith('_')).map(a => a.value).join(' · ')}
                             </p>
                           )}
                           <div className="flex items-center gap-3 mt-1.5">
