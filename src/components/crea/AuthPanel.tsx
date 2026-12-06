@@ -6,7 +6,15 @@ const GOOGLE_ACTIVO = process.env.NEXT_PUBLIC_GOOGLE_AUTH === '1'
 import { useState } from 'react'
 import { supabaseBrowser } from '@/lib/supabase-browser'
 
-export default function AuthPanel() {
+type Props = {
+  /** entrar: login normal. guardar: el usuario anónimo deja su email para quedarse con sus diseños */
+  modo?: 'entrar' | 'guardar'
+  /** En modo guardar, se llama cuando el email queda registrado (sin esperar a que confirme) */
+  onListo?: () => void
+  onCerrar?: () => void
+}
+
+export default function AuthPanel({ modo = 'entrar', onListo, onCerrar }: Props) {
   const [email, setEmail] = useState('')
   const [estado, setEstado] = useState<'idle' | 'enviando' | 'enviado' | 'error'>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -20,22 +28,41 @@ export default function AuthPanel() {
 
   const conGoogle = async () => {
     setError(null)
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volverA } })
+    const { error } = modo === 'guardar'
+      ? await sb.auth.linkIdentity({ provider: 'google', options: { redirectTo: volverA } })
+      : await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volverA } })
     if (error) setError('No se ha podido abrir Google. Prueba con tu email.')
   }
 
   const conEmail = async (e: React.FormEvent) => {
     e.preventDefault()
     setEstado('enviando'); setError(null)
+    if (modo === 'guardar') {
+      // Convierte la cuenta anónima en una con email: los diseños se quedan. El email de confirmación llega aparte.
+      const { error } = await sb.auth.updateUser({ email: email.trim() }, { emailRedirectTo: volverA })
+      if (error && !/already|registered|exists/i.test(error.message)) {
+        setEstado('error'); setError('Revisa el email, parece que no es válido.'); return
+      }
+      setEstado('enviado')
+      onListo?.()
+      return
+    }
     const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: volverA } })
     if (error) { setEstado('error'); setError('No hemos podido enviar el enlace. Revisa el email.') }
     else setEstado('enviado')
   }
 
   return (
-    <div className="bg-white/70 border border-sand/30 rounded-3xl p-8 max-w-md mx-auto text-center shadow-[0_4px_24px_rgba(44,24,16,0.06)]">
-      <h2 className="font-serif text-2xl text-ink mb-2">Crea tu cuenta gratis</h2>
-      <p className="text-sm text-ink/60 mb-6">Así guardamos tus diseños. Tienes 3 diseños gratis.</p>
+    <div className="relative bg-white border border-sand/30 rounded-3xl p-8 max-w-md mx-auto text-center shadow-[0_4px_24px_rgba(44,24,16,0.10)]">
+      {onCerrar && (
+        <button type="button" onClick={onCerrar} aria-label="Cerrar" className="absolute top-3 right-4 text-ink/40 hover:text-ink text-xl leading-none">×</button>
+      )}
+      <h2 className="font-serif text-2xl text-ink mb-2">{modo === 'guardar' ? 'Guarda tu diseño' : 'Entra en tu cuenta'}</h2>
+      <p className="text-sm text-ink/60 mb-6">
+        {modo === 'guardar'
+          ? 'Déjanos tu email para guardar tus diseños y avisarte de tu pedido. Seguimos al carrito enseguida.'
+          : 'Te enviamos un enlace para entrar y ver tus diseños guardados.'}
+      </p>
 
       {GOOGLE_ACTIVO && (<>
       <button onClick={conGoogle}
@@ -51,7 +78,9 @@ export default function AuthPanel() {
 
       {estado === 'enviado' ? (
         <p className="text-sm text-ink bg-lavender rounded-2xl p-4">
-          Te hemos enviado un enlace a <strong>{email}</strong>. Ábrelo desde este dispositivo para entrar.
+          {modo === 'guardar'
+            ? <>Listo. Te hemos enviado un email a <strong>{email}</strong> para confirmar tu cuenta cuando quieras.</>
+            : <>Te hemos enviado un enlace a <strong>{email}</strong>. Ábrelo desde este dispositivo para entrar.</>}
         </p>
       ) : (
         <form onSubmit={conEmail} className="flex flex-col gap-3">
@@ -59,7 +88,7 @@ export default function AuthPanel() {
             className="w-full rounded-full border border-sand/50 bg-white px-5 py-3 text-sm text-ink focus:outline-none focus:border-brown" />
           <button type="submit" disabled={estado === 'enviando'}
             className="w-full rounded-full bg-brown text-cream py-3 text-sm font-medium hover:bg-[#6F4A2F] transition-colors disabled:opacity-60">
-            {estado === 'enviando' ? 'Enviando…' : 'Recibir enlace de acceso'}
+            {estado === 'enviando' ? 'Enviando…' : modo === 'guardar' ? 'Guardar y seguir al carrito' : 'Recibir enlace de acceso'}
           </button>
         </form>
       )}

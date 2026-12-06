@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { volarAlCarrito } from '@/lib/volar-al-carrito'
 import type { Session } from '@supabase/supabase-js'
 import { supabaseBrowser } from '@/lib/supabase-browser'
 import { ESTILOS_PUBLICOS, DETALLE_MAX, NOMBRE_MAX, type EstiloId } from '@/lib/estilos-publicos'
@@ -103,11 +104,23 @@ export default function Studio() {
   const [creandoFoto, setCreandoFoto] = useState<string | null>(null)
   const [errorFoto, setErrorFoto] = useState<string | null>(null)
   const autoFoto = useRef<string | null>(null)
+  const prendaRef = useRef<HTMLDivElement>(null)
+  const tallaRef = useRef<HTMLDivElement>(null)
+  const [faltaTalla, setFaltaTalla] = useState(false)
+  const [panelCuenta, setPanelCuenta] = useState<null | 'entrar' | 'guardar'>(null)
+  const emailDejado = useRef(false)
+  const botonCarrito = useRef<HTMLButtonElement>(null)
 
   // ── Sesión ──────────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!sb) { setCargandoSesion(false); return }
-    sb.auth.getSession().then(({ data }) => { setSession(data.session); setCargandoSesion(false) })
+    sb.auth.getSession().then(async ({ data }) => {
+      if (data.session) { setSession(data.session); setCargandoSesion(false); return }
+      // Sin cuenta: entramos como invitado para poder diseñar sin registrarse
+      const { data: anon } = await sb.auth.signInAnonymously()
+      setSession(anon.session ?? null)
+      setCargandoSesion(false)
+    })
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => sub.subscription.unsubscribe()
   }, [sb])
@@ -203,7 +216,16 @@ export default function Studio() {
 
   const anadirAlCarrito = async () => {
     if (!actual) return
-    if (prenda !== 'tote' && !talla) { setErrorCarrito('Elige una talla.'); return }
+    // Invitado: pedimos el email una vez antes de ir al carrito
+    if (session?.user.is_anonymous && !session.user.email && !emailDejado.current) {
+      setPanelCuenta('guardar')
+      return
+    }
+    if (prenda !== 'tote' && !talla) {
+      setErrorCarrito('Elige una talla.'); setFaltaTalla(true)
+      tallaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
     setErrorCarrito(null); setAnadiendo(true)
     try {
       const variantId = await getWearVariantId(prenda, acabado, prenda === 'tote' ? null : corte, color, prenda === 'tote' ? null : talla)
@@ -224,6 +246,8 @@ export default function Studio() {
         { key: '_diseno_id', value: actual.id },
         ...(actual.detail ? [{ key: '_detalle', value: actual.detail }] : []),
       ]
+      if (fotoActual) attrs.push({ key: '_mockup', value: fotoActual })
+      volarAlCarrito(prendaRef.current, fotoActual ?? actual.render_url)
       await cart.addItem(variantId, 1, attrs)
     } catch {
       setErrorCarrito('No se ha podido añadir. Recarga la página y prueba otra vez.')
@@ -235,16 +259,33 @@ export default function Studio() {
   // ── Render ──────────────────────────────────────────────────────────────────
   if (cargandoSesion) return <div className="py-24 text-center text-ink/50 text-sm">Cargando…</div>
   if (!session) return <AuthPanel />
+  const invitado = !!session.user.is_anonymous
 
   const sinRenders = restantes !== null && restantes <= 0
 
   return (
     <div className="bg-white/70 border border-sand/30 rounded-3xl shadow-[0_4px_24px_rgba(44,24,16,0.06)] overflow-hidden">
+      {panelCuenta && (
+        <div className="fixed inset-0 z-[60] bg-ink/40 flex items-center justify-center p-4" onClick={() => setPanelCuenta(null)}>
+          <div className="w-full max-w-md" onClick={e => e.stopPropagation()}>
+            <AuthPanel
+              modo={panelCuenta}
+              onCerrar={() => setPanelCuenta(null)}
+              onListo={() => {
+                emailDejado.current = true
+                setTimeout(() => { setPanelCuenta(null); botonCarrito.current?.click() }, 900)
+              }}
+            />
+          </div>
+        </div>
+      )}
       <div className="flex items-center justify-between px-6 py-4 bg-cream/80 border-b border-sand/25">
         <p className="font-serif text-lg text-ink">Crea tu diseño</p>
         <div className="flex items-center gap-4 text-xs text-ink/70">
           {restantes !== null && <span>Te quedan <strong>{restantes}</strong> diseños gratis</span>}
-          <button onClick={() => sb?.auth.signOut()} className="underline hover:text-ink">Salir</button>
+          {invitado
+            ? <button onClick={() => setPanelCuenta('entrar')} className="underline hover:text-ink">Ya tengo cuenta</button>
+            : <button onClick={() => sb?.auth.signOut()} className="underline hover:text-ink">Salir</button>}
         </div>
       </div>
 
@@ -318,7 +359,7 @@ export default function Studio() {
             </figure>
             <figure>
               <p className="text-sm font-semibold text-ink mb-3">En la prenda</p>
-              <div className="relative aspect-square rounded-2xl border border-sand/40 bg-white flex items-center justify-center overflow-hidden">
+              <div ref={prendaRef} className="relative aspect-square rounded-2xl border border-sand/40 bg-white flex items-center justify-center overflow-hidden">
                 {fotoActual
                   ? <a href={fotoActual} target="_blank" rel="noopener noreferrer" className="w-full h-full">
                       <img src={fotoActual} alt="Tu diseño en la prenda" className="w-full h-full object-cover" />
@@ -376,10 +417,10 @@ export default function Studio() {
                       <Chip activo={corte === 'hombre'} onClick={() => setCorte('hombre')}>Hombre</Chip>
                     </div>
                   </div>
-                  <div>
-                    <p className="text-sm font-semibold text-ink mb-2">Talla</p>
+                  <div ref={tallaRef} className={faltaTalla ? 'rounded-xl ring-2 ring-red-300 p-2 -m-2' : ''}>
+                    <p className={`text-sm font-semibold mb-2 ${faltaTalla ? 'text-red-700' : 'text-ink'}`}>Talla{faltaTalla && ' · elige una'}</p>
                     <div className="flex flex-wrap gap-1.5">
-                      {TALLAS.map(t => <Chip key={t} activo={talla === t} onClick={() => setTalla(t)}>{t}</Chip>)}
+                      {TALLAS.map(t => <Chip key={t} activo={talla === t} onClick={() => { setTalla(t); setFaltaTalla(false); setErrorCarrito(null) }}>{t}</Chip>)}
                     </div>
                   </div>
                 </div>
@@ -412,7 +453,7 @@ export default function Studio() {
                 <span className="font-serif text-2xl">{formatCents(precioCents)}</span>
                 <span className="text-xs text-ink/50 ml-2">+ envío {formatCents(SHIPPING_ES_CENTS)}</span>
               </p>
-              <button onClick={anadirAlCarrito} disabled={!actual || anadiendo || cart.isLoading}
+              <button ref={botonCarrito} onClick={anadirAlCarrito} disabled={!actual || anadiendo || cart.isLoading}
                 className="rounded-full bg-ink text-cream px-6 py-3 text-sm font-medium hover:bg-brown transition-colors disabled:opacity-50">
                 {anadiendo ? 'Añadiendo…' : 'Añadir al carrito'}
               </button>

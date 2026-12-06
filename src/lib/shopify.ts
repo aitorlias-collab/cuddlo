@@ -1,18 +1,29 @@
 const DOMAIN = process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN!
-const TOKEN  = process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN!
 const API_URL = `https://${DOMAIN}/api/2024-01/graphql.json`
 
-async function shopifyFetch<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+/** Llamada directa a la Storefront API. Solo en el servidor: el token es un secreto del runtime de Cloudflare. */
+export async function storefrontServer(query: string, variables: Record<string, unknown> = {}) {
   const res = await fetch(API_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-Shopify-Storefront-Access-Token': TOKEN,
+      'X-Shopify-Storefront-Access-Token': process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN ?? '',
     },
     body: JSON.stringify({ query, variables }),
     cache: 'no-store',
   })
-  const json = await res.json()
+  return res.json()
+}
+
+// En el navegador el token no existe (en Cloudflare solo está en el runtime), así que pasamos por /api/storefront.
+async function shopifyFetch<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+  const json = typeof window === 'undefined'
+    ? await storefrontServer(query, variables)
+    : await fetch('/api/storefront', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, variables }),
+      }).then(r => r.json())
   if (json.errors?.length) throw new Error(json.errors[0].message)
   return json.data as T
 }
