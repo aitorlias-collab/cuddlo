@@ -9,6 +9,7 @@ export default function CartIcon() {
   return (
     <button
       onClick={openCart}
+      data-cart-icon
       aria-label={`Carrito${itemCount > 0 ? ` — ${itemCount} producto${itemCount !== 1 ? 's' : ''}` : ''}`}
       className="relative flex items-center justify-center w-10 h-10 rounded-xl
                  hover:bg-sand/15 transition-colors duration-150"

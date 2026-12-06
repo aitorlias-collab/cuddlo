@@ -48,7 +48,8 @@ function normalizeLines(shopifyCart: ShopifyCart): CartLine[] {
     variantTitle: node.merchandise.title,
     productTitle: node.merchandise.product.title,
     price: parseFloat(node.merchandise.price.amount),
-    image: node.merchandise.image?.url ?? null,
+    // Si la línea lleva el diseño del cliente, se muestra ese en vez de la foto genérica del producto
+    image: node.attributes.find(a => a.key === '_mockup')?.value ?? node.attributes.find(a => a.key === '_render')?.value ?? node.merchandise.image?.url ?? null,
     attributes: node.attributes,
   }))
 }
