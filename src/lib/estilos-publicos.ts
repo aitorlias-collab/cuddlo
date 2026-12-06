@@ -12,7 +12,7 @@ export interface EstiloPublico {
   muestra: string
 }
 
-const m = (id: EstiloId) => `/images/estilos/${id}.webp`
+const m = (id: EstiloId) => `https://pub-ca03005f70414320a607d3cf04544c31.r2.dev/generador/muestras/${id}.webp`
 
 export const ESTILOS_PUBLICOS: EstiloPublico[] = [
   { id: 'linea',    nombre: 'Línea fina',      descripcion: 'Retrato elegante de una sola tinta',       bordable: true,  muestra: m('linea') },
