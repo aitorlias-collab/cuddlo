@@ -83,9 +83,9 @@ const NOMBRE_ADDON_VARIANT: Record<'impreso' | 'bordado', string> = {
 }
 
 const WEAR_STEPS = [
-  { number: '01', image: '/images/paso1.png', title: 'Elige tus prendas y sube fotos de tu mascota',      description: 'Configura cada prenda por separado y sube 3–8 fotos claras desde distintos ángulos.' },
-  { number: '02', image: '/images/paso2.png', title: 'Aprueba la ilustración antes de producir',          description: 'En menos de 48h recibes la ilustración. Si no te convence, la ajustamos sin coste.' },
-  { number: '03', image: '/images/paso3.png', title: 'Recíbelo en casa',                                   description: 'Una vez aprobada, fabricamos todas las prendas de tu pedido. Etiqueta interior Cuddlo.' },
+  { number: '01', image: '/images/wear-antes.png',   title: 'Sube una foto de tu mascota',  description: 'Una foto de frente y con buena luz. Elige el estilo: línea fina, acuarela o color plano.' },
+  { number: '02', image: '/images/wear-despues.png', title: 'Mira tu diseño al momento',    description: 'En menos de un minuto tienes la ilustración y la ves puesta en la prenda real.' },
+  { number: '03', image: '/images/wear-hero.png',    title: 'Elige prenda y recíbela',      description: 'Color, talla, tamaño del logo e impreso o bordado. La fabricamos para ti, con etiqueta interior Cuddlo.' },
 ]
 
 // ─── Utilities ────────────────────────────────────────────────────────────────

@@ -53,18 +53,18 @@ export const es = {
   },
   wear: {
     heroTitle: 'Tu mascota, en tu ropa.',
-    heroSubtitle: 'Ilustración personalizada a partir de tus fotos. Discreta, elegante, única.',
-    heroCta: 'Personaliza la tuya',
+    heroSubtitle: 'Sube una foto y mira tu diseño en la prenda al momento. Discreto, elegante, único.',
+    heroCta: 'Crea tu diseño gratis',
     heroTag: 'Pequeño diseño en el pecho izquierdo · Etiqueta interior Cuddlo',
     configuratorTitle: 'Configura tu pedido',
     configuratorSubtitle:
       'Cada elección te llevará al siguiente paso. Puedes añadir varias prendas antes de continuar.',
     finalCTATitle: '¿Lista para llevarle contigo?',
-    finalCTASubtitle: 'Ilustración aprobada antes de producir. Sin riesgos, sin sorpresas.',
+    finalCTASubtitle: 'Ves tu diseño en la prenda antes de pagar. Sin sorpresas.',
     finalCTACta: 'Empieza tu diseño',
     finalGuarantees: [
       'Ilustración personalizada',
-      'Aprueba antes de producir',
+      'Lo ves antes de pagar',
       'Envío a España 4,99 €',
     ],
   },
@@ -122,7 +122,7 @@ export const es = {
     perUnit: '/único',
     addToCart: 'Añadir al carrito',
     adding: 'Añadiendo…',
-    vatNote: 'Todos los precios incluyen IVA. Sin coste si no apruebas el render.',
+    vatNote: 'Todos los precios incluyen IVA. El diseño es gratis.',
     tiers: [
       { name: 'Cuddlo Esencial', features: ['Peluche réplica premium de tu mascota', 'Render digital para aprobar antes de pagar', 'Fabricación artesanal', 'Envío a toda España'] },
       { name: 'Cuddlo Regalo',   features: ['Todo lo del Esencial', 'Caja regalo premium con papel de seda', 'Tarjeta personalizada manuscrita', 'Lazo y packaging especial'] },
@@ -135,7 +135,7 @@ export const es = {
     popularBadge: 'Más popular',
     perUnit: '/único',
     startCta: 'Empezar',
-    vatNote: 'Todos los precios incluyen IVA. Sin coste si no apruebas el render.',
+    vatNote: 'Todos los precios incluyen IVA. El diseño es gratis.',
     tierFeatures: [
       ['Peluche réplica premium de tu mascota', 'Render digital para aprobar antes de pagar', 'Fabricación artesanal', 'Envío a toda España'],
       ['Todo lo del Esencial', 'Caja regalo premium con papel de seda', 'Tarjeta personalizada manuscrita', 'Lazo y packaging especial'],

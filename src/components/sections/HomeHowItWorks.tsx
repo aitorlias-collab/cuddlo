@@ -6,9 +6,9 @@ import { motion, useInView } from 'framer-motion'
 import { useLanguage } from '@/hooks/useLanguage'
 
 const STEP_META = [
-  { number: '01', image: '/images/paso1.png' },
-  { number: '02', image: '/images/paso2.png' },
-  { number: '03', image: '/images/paso3.png' },
+  { number: '01', image: '/images/wear-antes.png' },
+  { number: '02', image: '/images/wear-despues.png' },
+  { number: '03', image: '/images/wear-hero.png' },
 ]
 
 type StepData = { number: string; image: string; title: string; description: string }
