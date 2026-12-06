@@ -9,7 +9,8 @@ import { WEAR_PRICES, SHIPPING_ES_CENTS, formatCents } from '@/lib/prices'
 import { getWearVariantId } from '@/lib/shopify'
 import { useCart } from '@/context/CartContext'
 import AuthPanel from './AuthPanel'
-import Mockup, { type Prenda, type ColorPrenda, type TamanoLogo } from './Mockup'
+import { type Prenda, type ColorPrenda, type TamanoLogo } from './Mockup'
+import FotoPrenda from './FotoPrenda'
 
 interface Diseno {
   id: string
@@ -121,7 +122,6 @@ export default function Studio() {
   const [fotos, setFotos] = useState<Record<string, string>>({})
   const [creandoFoto, setCreandoFoto] = useState<string | null>(null)
   const [errorFoto, setErrorFoto] = useState<string | null>(null)
-  const autoFoto = useRef<string | null>(null)
   const prendaRef = useRef<HTMLDivElement>(null)
   const tallaRef = useRef<HTMLDivElement>(null)
   const [faltaTalla, setFaltaTalla] = useState(false)
@@ -225,14 +225,6 @@ export default function Studio() {
       setCreandoFoto(null)
     }
   }, [session, actual, claveFoto, fotos, creandoFoto, prenda, color, corte, tamano, acabado])
-
-  // Al tener un diseño nuevo, crea automáticamente su primera foto realista
-  useEffect(() => {
-    if (actual && autoFoto.current !== actual.id && !creandoFoto) {
-      autoFoto.current = actual.id
-      crearFoto()
-    }
-  }, [actual, crearFoto, creandoFoto])
 
   const anadirAlCarrito = async () => {
     if (!actual) return
@@ -416,9 +408,8 @@ export default function Studio() {
                   ? <a href={fotoActual} target="_blank" rel="noopener noreferrer" className="w-full h-full">
                       <img src={fotoActual} alt="Tu diseño en la prenda" className="w-full h-full object-cover" />
                     </a>
-                  : <div className="p-3 w-full">
-                      <Mockup prenda={prenda} color={color} tamano={tamano} renderUrl={actual?.render_url ?? null} tintaClara={tintaClara} />
-                    </div>}
+                  : <FotoPrenda prenda={prenda} color={color} corte={corte} tamano={tamano}
+                      renderUrl={actual?.render_url ?? null} tintaClara={tintaClara} className="w-full h-full" />}
                 {claveFoto && creandoFoto === claveFoto && (
                   <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
                     <span className="text-sm text-ink/70 animate-pulse px-6 text-center">Poniéndolo en la prenda real…</span>
@@ -428,7 +419,7 @@ export default function Studio() {
               {actual && !fotoActual && creandoFoto !== claveFoto && (
                 <button type="button" onClick={crearFoto} disabled={!!creandoFoto}
                   className="mt-2 w-full rounded-full border border-brown text-brown py-2 text-xs font-medium hover:bg-brown hover:text-cream transition-colors disabled:opacity-50">
-                  Ver en foto real
+                  Ver en foto realista (IA)
                 </button>
               )}
               {errorFoto && <p className="text-xs text-red-700 mt-1 text-center">{errorFoto}</p>}
