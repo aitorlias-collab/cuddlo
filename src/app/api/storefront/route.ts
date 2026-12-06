@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   const query = typeof body?.query === 'string' ? body.query : ''
   if (!query || query.length > 20000) return NextResponse.json({ errors: [{ message: 'Consulta no válida' }] }, { status: 400 })
   // Solo dejamos pasar mutaciones de carrito (nada de cuentas de cliente ni checkouts antiguos)
-  if (/\bmutation\b/.test(query) && (!/\bcart\w*/.test(query) || /\b(customer|checkout|shopPay)\w*/i.test(query))) {
+  if (/\bmutation\b/.test(query) && (!/\bcart\w*/.test(query) || /\b(customer|checkout|shopPay)\w*\s*\(/i.test(query))) {
     return NextResponse.json({ errors: [{ message: 'Operación no permitida' }] }, { status: 403 })
   }
   const json = await storefrontServer(query, (body?.variables as Record<string, unknown>) ?? {})
