@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { volarAlCarrito } from '@/lib/volar-al-carrito'
 import type { Session } from '@supabase/supabase-js'
 import { supabaseBrowser } from '@/lib/supabase-browser'
-import { ESTILOS_PUBLICOS, DETALLE_MAX, NOMBRE_MAX, type EstiloId } from '@/lib/estilos-publicos'
+import { ESTILOS_PUBLICOS, ENCUADRES, SUGERENCIAS, DETALLE_MAX, NOMBRE_MAX, type EstiloId, type Encuadre } from '@/lib/estilos-publicos'
 import { WEAR_PRICES, SHIPPING_ES_CENTS, formatCents } from '@/lib/prices'
 import { getWearVariantId } from '@/lib/shopify'
 import { useCart } from '@/context/CartContext'
@@ -34,6 +34,21 @@ const COLORES: { id: ColorPrenda; nombre: string; hex: string }[] = [
   { id: 'negro', nombre: 'Negro', hex: '#24211F' },
 ]
 
+/** Avisa si la foto es muy pequeña o muy oscura (antes de gastar un diseño). */
+async function revisarFoto(file: File): Promise<string | null> {
+  try {
+    const bmp = await createImageBitmap(file)
+    if (Math.min(bmp.width, bmp.height) < 500) return 'La foto es pequeña: el diseño puede salir con menos detalle. Si tienes otra más grande, mejor.'
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64
+    const ctx = c.getContext('2d')!; ctx.drawImage(bmp, 0, 0, 64, 64)
+    const d = ctx.getImageData(0, 0, 64, 64).data
+    let suma = 0
+    for (let i = 0; i < d.length; i += 4) suma += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]
+    if (suma / (d.length / 4) < 60) return 'La foto está bastante oscura. Con más luz el diseño se parece más a tu mascota.'
+    return null
+  } catch { return null }
+}
+
 /** Reduce la foto a 1536 px como máximo y la pasa a JPEG: sube más rápido y cuesta menos. */
 async function prepararFoto(file: File): Promise<File> {
   try {
@@ -60,9 +75,9 @@ function Chip({ activo, onClick, children, disabled }: { activo: boolean; onClic
   )
 }
 
-function Paso({ n, titulo, children }: { n: number; titulo: string; children: React.ReactNode }) {
+function Paso({ n, titulo, children, refSeccion }: { n: number; titulo: string; children: React.ReactNode; refSeccion?: React.Ref<HTMLElement> }) {
   return (
-    <section className="mb-6">
+    <section ref={refSeccion} className="mb-6 scroll-mt-24">
       <h3 className="text-sm font-semibold text-ink mb-3">{n} · {titulo}</h3>
       {children}
     </section>
@@ -81,6 +96,9 @@ export default function Studio() {
   const [estilo, setEstilo] = useState<EstiloId>('linea')
   const [nombre, setNombre] = useState('')
   const [detalle, setDetalle] = useState('')
+  const [encuadre, setEncuadre] = useState<Encuadre>('cabeza')
+  const [avisoFoto, setAvisoFoto] = useState<string | null>(null)
+  const pasoEstilo = useRef<HTMLElement>(null)
   const inputFoto = useRef<HTMLInputElement>(null)
 
   // Lo que obtiene
@@ -142,7 +160,7 @@ export default function Studio() {
   const bordadoPosible = prenda !== 'tote' && !!estiloActual?.bordable
   useEffect(() => { if (!bordadoPosible && acabado === 'bordado') setAcabado('impreso') }, [bordadoPosible, acabado])
   useEffect(() => { if (acabado === 'bordado') setTamano('pequeno') }, [acabado])
-  const tintaClara = prenda !== 'tote' && color === 'negro' && actual?.style === 'linea'
+  const tintaClara = prenda !== 'tote' && color === 'negro' && (actual?.style === 'linea' || actual?.style === 'silueta')
 
   const precioCents = useMemo(() => {
     const p = WEAR_PRICES[prenda]
@@ -154,6 +172,7 @@ export default function Studio() {
     if (!file) return
     setError(null)
     if (!file.type.startsWith('image/')) { setError('Sube una imagen (JPG o PNG).'); return }
+    setAvisoFoto(await revisarFoto(file))
     const lista = await prepararFoto(file)
     setFoto(lista)
     setFotoPreview(URL.createObjectURL(lista))
@@ -168,6 +187,7 @@ export default function Studio() {
       fd.append('estilo', estilo)
       fd.append('nombre', nombre)
       fd.append('detalle', detalle)
+      fd.append('encuadre', encuadre)
       const res = await fetch('/api/generate', { method: 'POST', body: fd, headers: { Authorization: `Bearer ${session.access_token}` } })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) { setError(json.error ?? 'Algo ha fallado. Prueba otra vez.'); return }
@@ -303,17 +323,29 @@ export default function Studio() {
                 <span className="block text-xs text-ink/50 mt-1">Mejor de frente, con buena luz y la cara bien visible.</span>
               </span>
             </button>
+            {avisoFoto && <p className="text-xs text-amber-800 bg-amber-50 rounded-lg px-3 py-2 mt-2">{avisoFoto}</p>}
             <input ref={inputFoto} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
               onChange={e => elegirFoto(e.target.files?.[0])} />
           </Paso>
 
-          <Paso n={2} titulo="Estilo">
-            <div className="flex flex-wrap gap-2">
+          <Paso n={2} titulo="Estilo" refSeccion={pasoEstilo}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {ESTILOS_PUBLICOS.map(e => (
-                <Chip key={e.id} activo={estilo === e.id} onClick={() => setEstilo(e.id)}>{e.nombre}</Chip>
+                <button key={e.id} type="button" onClick={() => setEstilo(e.id)} aria-pressed={estilo === e.id}
+                  className={`text-left rounded-xl border p-1.5 transition-colors ${estilo === e.id ? 'border-brown bg-brown/10' : 'border-sand/50 bg-white hover:border-brown/60'}`}>
+                  <span className="block aspect-square rounded-lg bg-[repeating-conic-gradient(#f4efe8_0_25%,#fff_0_50%)] bg-[length:16px_16px] overflow-hidden">
+                    <img src={e.muestra} alt={`Ejemplo ${e.nombre}`} loading="lazy" className="w-full h-full object-contain" />
+                  </span>
+                  <span className={`block text-xs mt-1.5 px-0.5 ${estilo === e.id ? 'font-semibold text-ink' : 'text-ink/80'}`}>{e.nombre}</span>
+                </button>
               ))}
             </div>
             <p className="text-xs text-ink/50 mt-2">{ESTILOS_PUBLICOS.find(e => e.id === estilo)?.descripcion}</p>
+            <div className="flex flex-wrap gap-2 mt-3">
+              {ENCUADRES.map(f => (
+                <Chip key={f.id} activo={encuadre === f.id} onClick={() => setEncuadre(f.id)}>{f.nombre}</Chip>
+              ))}
+            </div>
           </Paso>
 
           <Paso n={3} titulo="Nombre y detalle (opcional)">
@@ -323,6 +355,20 @@ export default function Studio() {
               <input value={detalle} maxLength={DETALLE_MAX} onChange={e => setDetalle(e.target.value)} placeholder="Ej.: con pañuelo rojo"
                 className="w-full rounded-xl border border-sand/50 bg-white px-4 py-2.5 pr-14 text-sm focus:outline-none focus:border-brown" />
               <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] text-ink/40">{detalle.length}/{DETALLE_MAX}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {SUGERENCIAS.map(t => {
+                const puesta = detalle.includes(t)
+                return (
+                  <button key={t} type="button"
+                    onClick={() => setDetalle(d => puesta
+                      ? d.replace(t, '').replace(/\s*,\s*,/g, ',').replace(/^[\s,]+|[\s,]+$/g, '')
+                      : (d ? `${d}, ${t}` : t).slice(0, DETALLE_MAX))}
+                    className={`px-3 py-1 rounded-full text-xs border transition-colors ${puesta ? 'border-brown bg-brown/10 text-ink' : 'border-sand/50 bg-white text-ink/70 hover:border-brown/60'}`}>
+                    {puesta ? '✓ ' : '+ '}{t}
+                  </button>
+                )
+              })}
             </div>
           </Paso>
 
@@ -355,6 +401,12 @@ export default function Studio() {
                   {actual.pet_name && ` · ${actual.pet_name}`}
                   {actual.detail && ` · ${actual.detail}`}
                 </figcaption>
+              )}
+              {actual && foto && !generando && !sinRenders && (
+                <button type="button" onClick={() => pasoEstilo.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  className="mt-2 w-full rounded-full border border-brown text-brown py-2 text-xs font-medium hover:bg-brown hover:text-cream transition-colors">
+                  Probar otro estilo con la misma foto
+                </button>
               )}
             </figure>
             <figure>
@@ -407,7 +459,7 @@ export default function Studio() {
                       </button>
                     ))}
                   </div>
-                  {tintaClara && <p className="text-xs text-ink/50 mt-2">En prenda negra, la línea fina se imprime en color crema.</p>}
+                  {tintaClara && <p className="text-xs text-ink/50 mt-2">En prenda negra, el diseño se imprime en color crema.</p>}
                 </div>
                 <div className="flex flex-wrap gap-6">
                   <div>

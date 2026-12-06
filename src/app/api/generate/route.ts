@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createHash } from 'crypto'
 import { supabaseAdmin, usuarioDesdeRequest } from '@/lib/supabase-server'
 import { subirAR2 } from '@/lib/r2'
-import { construirPrompt, getEstilo, limpiarTexto, DETALLE_MAX, NOMBRE_MAX } from '@/lib/estilos'
+import { construirPrompt, getEstilo, getEncuadre, limpiarTexto, DETALLE_MAX, NOMBRE_MAX } from '@/lib/estilos'
 import { GEN_CONFIG } from '@/lib/generador-config'
 
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp']
@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
   const estilo = getEstilo(form.get('estilo'))
   const detalle = limpiarTexto(form.get('detalle'), DETALLE_MAX)
   const nombre = limpiarTexto(form.get('nombre'), NOMBRE_MAX)
+  const encuadre = getEncuadre(form.get('encuadre'))
 
   if (!(foto instanceof File)) return NextResponse.json({ error: 'Falta la foto' }, { status: 400 })
   if (!TIPOS.includes(foto.type)) return NextResponse.json({ error: 'La foto debe ser JPG, PNG o WebP' }, { status: 400 })
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         model: GEN_CONFIG.model,
         images: [{ image_url: dataUrl }],
-        prompt: construirPrompt(estilo, detalle),
+        prompt: construirPrompt(estilo, detalle, encuadre),
         background: 'transparent',
         output_format: 'png',
         quality: GEN_CONFIG.quality,
