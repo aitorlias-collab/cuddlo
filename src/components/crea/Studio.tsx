@@ -94,7 +94,7 @@ export default function Studio() {
   // Lo que pide el cliente
   const [foto, setFoto] = useState<File | null>(null)
   const [fotoPreview, setFotoPreview] = useState<string | null>(null)
-  const [estilo, setEstilo] = useState<EstiloId>('linea')
+  const [estilo, setEstilo] = useState<EstiloId>('navidad')
   const [nombre, setNombre] = useState('')
   const [detalle, setDetalle] = useState('')
   const [encuadre, setEncuadre] = useState<Encuadre>('cabeza')
