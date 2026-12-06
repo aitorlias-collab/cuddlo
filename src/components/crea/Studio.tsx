@@ -325,7 +325,7 @@ export default function Studio() {
               {ESTILOS_PUBLICOS.map(e => (
                 <button key={e.id} type="button" onClick={() => setEstilo(e.id)} aria-pressed={estilo === e.id}
                   className={`text-left rounded-xl border p-1.5 transition-colors ${estilo === e.id ? 'border-brown bg-brown/10' : 'border-sand/50 bg-white hover:border-brown/60'}`}>
-                  <span className="block aspect-square rounded-lg bg-[repeating-conic-gradient(#f4efe8_0_25%,#fff_0_50%)] bg-[length:16px_16px] overflow-hidden">
+                  <span className="block aspect-square rounded-lg overflow-hidden">
                     <img src={e.muestra} alt={`Ejemplo ${e.nombre}`} loading="lazy" className="w-full h-full object-contain" />
                   </span>
                   <span className={`block text-xs mt-1.5 px-0.5 ${estilo === e.id ? 'font-semibold text-ink' : 'text-ink/80'}`}>{e.nombre}</span>
