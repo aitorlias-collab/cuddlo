@@ -1,5 +1,5 @@
 // Lo que el navegador puede saber de cada estilo. Los prompts están en estilos.ts (solo servidor).
-export type EstiloId = 'linea' | 'acuarela' | 'plano' | 'silueta' | 'cartoon' | 'pop' | 'noble' | 'lapiz'
+export type EstiloId = 'linea' | 'acuarela' | 'plano' | 'silueta' | 'cartoon' | 'pop' | 'noble' | 'lapiz' | 'navidad'
 export type Encuadre = 'cabeza' | 'cuerpo'
 
 export interface EstiloPublico {
@@ -15,6 +15,7 @@ export interface EstiloPublico {
 const m = (id: EstiloId) => `/images/estilos/${id}.webp`
 
 export const ESTILOS_PUBLICOS: EstiloPublico[] = [
+  { id: 'navidad',  nombre: 'Navidad',         descripcion: 'Con jersey o gorro navideño, para regalar estas fiestas', bordable: false, muestra: m('navidad') },
   { id: 'linea',    nombre: 'Línea fina',      descripcion: 'Retrato elegante de una sola tinta',       bordable: true,  muestra: m('linea') },
   { id: 'acuarela', nombre: 'Acuarela suave',  descripcion: 'Colores suaves, pintado a mano',           bordable: false, muestra: m('acuarela') },
   { id: 'plano',    nombre: 'Color plano',     descripcion: 'Ilustración moderna con pocos colores',    bordable: true,  muestra: m('plano') },
