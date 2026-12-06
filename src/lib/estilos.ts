@@ -70,9 +70,10 @@ export const ESTILOS: Estilo[] = [
   {
     id: 'navidad',
     prompt:
-      'Convert the pet in the photo into a warm, festive Christmas portrait illustration: the pet wears a cosy red-and-cream knitted ' +
-      'Christmas jumper or a small Santa hat, with a few tiny holly leaves and soft snowflakes close around it. ' +
-      'Rich painterly colors with clean outlines, cheerful and gift-worthy. Keep the face, fur colors and markings of this exact pet.',
+      'Convert the pet in the photo into a festive Christmas royal oil-painting portrait: the pet wears a rich red velvet cape ' +
+      'with soft white fur trim and a small golden crown decorated with green holly leaves and red berries, surrounded by a few ' +
+      'delicate golden sparkles close to the figure. Warm, elegant oil-paint texture and soft light, gift-worthy and joyful. ' +
+      'Keep the face, fur colors and markings of this exact pet. Only the pet, its outfit and the sparkles, no painted background.',
   },
 ]
 

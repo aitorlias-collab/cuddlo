@@ -15,7 +15,7 @@ export interface EstiloPublico {
 const m = (id: EstiloId) => `/images/estilos/${id}.webp`
 
 export const ESTILOS_PUBLICOS: EstiloPublico[] = [
-  { id: 'navidad',  nombre: 'Navidad',         descripcion: 'Con jersey o gorro navideño, para regalar estas fiestas', bordable: false, muestra: m('navidad') },
+  { id: 'navidad',  nombre: 'Navidad',         descripcion: 'Capa roja y corona con acebo, para regalar en Navidad y Reyes', bordable: false, muestra: m('navidad') },
   { id: 'linea',    nombre: 'Línea fina',      descripcion: 'Retrato elegante de una sola tinta',       bordable: true,  muestra: m('linea') },
   { id: 'acuarela', nombre: 'Acuarela suave',  descripcion: 'Colores suaves, pintado a mano',           bordable: false, muestra: m('acuarela') },
   { id: 'plano',    nombre: 'Color plano',     descripcion: 'Ilustración moderna con pocos colores',    bordable: true,  muestra: m('plano') },
