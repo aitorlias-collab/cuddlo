@@ -53,18 +53,18 @@ export const en = {
   },
   wear: {
     heroTitle: 'Your pet, on your clothes.',
-    heroSubtitle: 'Custom illustration from your photos. Subtle, elegant, unique.',
-    heroCta: 'Personalise yours',
+    heroSubtitle: 'Upload a photo and see your design on the garment instantly. Subtle, elegant, unique.',
+    heroCta: 'Create your design free',
     heroTag: 'Small design on the left chest · Cuddlo interior label',
     configuratorTitle: 'Configure your order',
     configuratorSubtitle:
       'Each choice will lead you to the next step. You can add multiple items before continuing.',
     finalCTATitle: 'Ready to carry them with you?',
-    finalCTASubtitle: 'Illustration approved before production. No risks, no surprises.',
+    finalCTASubtitle: 'You see your design on the garment before you pay. No surprises.',
     finalCTACta: 'Start your design',
     finalGuarantees: [
       'Custom illustration',
-      'Approve before production',
+      'See it before you pay',
       'Shipping to Spain €4.99',
     ],
   },
@@ -122,7 +122,7 @@ export const en = {
     perUnit: '/one-time',
     addToCart: 'Add to cart',
     adding: 'Adding…',
-    vatNote: "All prices include VAT. No charge if you don't approve the render.",
+    vatNote: 'All prices include VAT. The design is free.',
     tiers: [
       { name: 'Cuddlo Esencial', features: ['Premium plush replica of your pet', 'Digital render to approve before paying', 'Handcrafted production', 'Shipping across Spain'] },
       { name: 'Cuddlo Regalo',   features: ['Everything in Esencial', 'Premium gift box with tissue paper', 'Personalised handwritten card', 'Ribbon and special packaging'] },
@@ -135,7 +135,7 @@ export const en = {
     popularBadge: 'Most popular',
     perUnit: '/one-time',
     startCta: 'Get started',
-    vatNote: "All prices include VAT. No charge if you don't approve the render.",
+    vatNote: 'All prices include VAT. The design is free.',
     tierFeatures: [
       ['Premium plush replica of your pet', 'Digital render to approve before paying', 'Handcrafted production', 'Shipping across Spain'],
       ['Everything in Esencial', 'Premium gift box with tissue paper', 'Personalised handwritten card', 'Ribbon and special packaging'],
