@@ -367,7 +367,7 @@ export default function Studio() {
                   : <div className="p-3 w-full">
                       <Mockup prenda={prenda} color={color} tamano={tamano} renderUrl={actual?.render_url ?? null} tintaClara={tintaClara} />
                     </div>}
-                {creandoFoto === claveFoto && (
+                {claveFoto && creandoFoto === claveFoto && (
                   <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
                     <span className="text-sm text-ink/70 animate-pulse px-6 text-center">Poniéndolo en la prenda real…</span>
                   </div>
