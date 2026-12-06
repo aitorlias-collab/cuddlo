@@ -114,7 +114,7 @@ export default function Studio() {
   const [color, setColor] = useState<ColorPrenda>('crema')
   const [corte, setCorte] = useState<Corte>('mujer')
   const [talla, setTalla] = useState<(typeof TALLAS)[number] | null>(null)
-  const [tamano, setTamano] = useState<TamanoLogo>('pequeno')
+  const tamano: TamanoLogo = 'pequeno' // solo logo pequeño (el grande quedaba mal)
   const [acabado, setAcabado] = useState<Acabado>('impreso')
   const [anadiendo, setAnadiendo] = useState(false)
   const [errorCarrito, setErrorCarrito] = useState<string | null>(null)
@@ -159,7 +159,6 @@ export default function Studio() {
   const estiloActual = ESTILOS_PUBLICOS.find(e => e.id === (actual?.style ?? estilo))
   const bordadoPosible = prenda !== 'tote' && !!estiloActual?.bordable
   useEffect(() => { if (!bordadoPosible && acabado === 'bordado') setAcabado('impreso') }, [bordadoPosible, acabado])
-  useEffect(() => { if (acabado === 'bordado') setTamano('pequeno') }, [acabado])
   const tintaClara = prenda !== 'tote' && color === 'negro' && (actual?.style === 'linea' || actual?.style === 'silueta')
 
   const precioCents = useMemo(() => {
@@ -425,7 +424,6 @@ export default function Studio() {
               {errorFoto && <p className="text-xs text-red-700 mt-1 text-center">{errorFoto}</p>}
               <figcaption className="text-xs text-ink/60 mt-2 text-center">
                 {PRENDAS.find(p => p.id === prenda)?.nombre}{prenda !== 'tote' && ` ${COLORES.find(c => c.id === color)?.nombre.toLowerCase()}`}
-                {' · '}{tamano === 'pequeno' ? 'logo pequeño' : 'logo grande'}
               </figcaption>
             </figure>
           </div>
@@ -471,13 +469,6 @@ export default function Studio() {
             )}
 
             <div className="flex flex-wrap gap-6">
-              <div>
-                <p className="text-sm font-semibold text-ink mb-2">Tamaño del logo</p>
-                <div className="flex gap-2">
-                  <Chip activo={tamano === 'pequeno'} onClick={() => setTamano('pequeno')}>Pequeño</Chip>
-                  <Chip activo={tamano === 'grande'} onClick={() => setTamano('grande')} disabled={acabado === 'bordado'}>Grande</Chip>
-                </div>
-              </div>
               {prenda !== 'tote' && (
                 <div>
                   <p className="text-sm font-semibold text-ink mb-2">Acabado</p>
