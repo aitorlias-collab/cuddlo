@@ -134,9 +134,21 @@ export async function getProductByHandle(handle: string): Promise<ShopifyProduct
   return data.product
 }
 
+// ── Idioma del checkout ────────────────────────────────────────────────────────
+// La tienda de Shopify tiene el inglés como idioma principal, así que un carrito creado sin
+// idioma abre el checkout en inglés y Shopify manda los emails del pedido en inglés.
+// Con @inContext el carrito (checkout y notificaciones) va en el idioma que el cliente ve en la web.
+function cartContext(): string {
+  let lang = 'es'
+  if (typeof window !== 'undefined') {
+    try { if (localStorage.getItem('cuddlo_lang') === 'en') lang = 'en' } catch {}
+  }
+  return `@inContext(language: ${lang.toUpperCase()})`
+}
+
 export async function createCart(): Promise<ShopifyCart> {
   const data = await shopifyFetch<{ cartCreate: { cart: ShopifyCart } }>(`
-    mutation CartCreate {
+    mutation CartCreate ${cartContext()} {
       cartCreate { cart { ${CART_FRAGMENT} } }
     }
   `)
@@ -150,7 +162,7 @@ export async function addToCart(
   attributes: { key: string; value: string }[] = []
 ): Promise<ShopifyCart> {
   const data = await shopifyFetch<{ cartLinesAdd: { cart: ShopifyCart } }>(`
-    mutation AddToCart($cartId: ID!, $lines: [CartLineInput!]!) {
+    mutation AddToCart($cartId: ID!, $lines: [CartLineInput!]!) ${cartContext()} {
       cartLinesAdd(cartId: $cartId, lines: $lines) { cart { ${CART_FRAGMENT} } }
     }
   `, { cartId, lines: [{ merchandiseId: variantId, quantity, attributes }] })
@@ -159,7 +171,7 @@ export async function addToCart(
 
 export async function removeFromCart(cartId: string, lineId: string): Promise<ShopifyCart> {
   const data = await shopifyFetch<{ cartLinesRemove: { cart: ShopifyCart } }>(`
-    mutation RemoveFromCart($cartId: ID!, $lineIds: [ID!]!) {
+    mutation RemoveFromCart($cartId: ID!, $lineIds: [ID!]!) ${cartContext()} {
       cartLinesRemove(cartId: $cartId, lineIds: $lineIds) { cart { ${CART_FRAGMENT} } }
     }
   `, { cartId, lineIds: [lineId] })
@@ -168,7 +180,7 @@ export async function removeFromCart(cartId: string, lineId: string): Promise<Sh
 
 export async function updateCartLine(cartId: string, lineId: string, quantity: number): Promise<ShopifyCart> {
   const data = await shopifyFetch<{ cartLinesUpdate: { cart: ShopifyCart } }>(`
-    mutation UpdateCartLine($cartId: ID!, $lines: [CartLineUpdateInput!]!) {
+    mutation UpdateCartLine($cartId: ID!, $lines: [CartLineUpdateInput!]!) ${cartContext()} {
       cartLinesUpdate(cartId: $cartId, lines: $lines) { cart { ${CART_FRAGMENT} } }
     }
   `, { cartId, lines: [{ id: lineId, quantity }] })
@@ -177,7 +189,7 @@ export async function updateCartLine(cartId: string, lineId: string, quantity: n
 
 export async function getCart(cartId: string): Promise<ShopifyCart | null> {
   const data = await shopifyFetch<{ cart: ShopifyCart | null }>(`
-    query GetCart($cartId: ID!) {
+    query GetCart($cartId: ID!) ${cartContext()} {
       cart(id: $cartId) { ${CART_FRAGMENT} }
     }
   `, { cartId })
