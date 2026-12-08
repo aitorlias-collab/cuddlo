@@ -137,7 +137,8 @@ export async function getProductByHandle(handle: string): Promise<ShopifyProduct
 // ── Idioma del checkout ────────────────────────────────────────────────────────
 // La tienda de Shopify tiene el inglés como idioma principal, así que un carrito creado sin
 // idioma abre el checkout en inglés y Shopify manda los emails del pedido en inglés.
-// Con @inContext el carrito (checkout y notificaciones) va en el idioma que el cliente ve en la web.
+// Con @inContext el carrito (checkout y notificaciones) va en el idioma del país del cliente:
+// /api/storefront lo sustituye según la IP (Cloudflare). Si no hay país, se usa el idioma de la web.
 function cartContext(): string {
   let lang = 'es'
   if (typeof window !== 'undefined') {
