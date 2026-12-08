@@ -67,6 +67,14 @@ export const ESTILOS: Estilo[] = [
       'visible pencil strokes and highly detailed fur and eyes. Keep the exact likeness and markings of this pet. ' +
       'Strokes fade softly at the edges into transparency.',
   },
+  {
+    id: 'navidad',
+    prompt:
+      'Convert the pet in the photo into a warm, festive Christmas portrait in a realistic painterly illustration style: ' +
+      'the pet wears a classic red Santa hat with a white fluffy trim and pompom, and a cosy red knitted Nordic scarf with ' +
+      'white snowflake patterns wrapped around its neck. Soft warm light, rich detailed fur, joyful and gift-worthy. ' +
+      'Keep the face, fur colors and markings of this exact pet. Only the pet with its hat and scarf, no background.',
+  },
 ]
 
 const ENCUADRE_PROMPT: Record<Encuadre, string> = {
