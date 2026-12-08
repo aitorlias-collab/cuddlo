@@ -8,6 +8,7 @@ import { ESTILOS_PUBLICOS, ENCUADRES, SUGERENCIAS, DETALLE_MAX, NOMBRE_MAX, type
 import { WEAR_PRICES, SHIPPING_ES_CENTS, formatCents } from '@/lib/prices'
 import { getWearVariantId } from '@/lib/shopify'
 import { useCart } from '@/context/CartContext'
+import { medir } from '@/lib/medir'
 import AuthPanel from './AuthPanel'
 import { type Prenda, type ColorPrenda, type TamanoLogo } from './Mockup'
 import FotoPrenda from './FotoPrenda'
@@ -175,6 +176,7 @@ export default function Studio() {
     const lista = await prepararFoto(file)
     setFoto(lista)
     setFotoPreview(URL.createObjectURL(lista))
+    medir('foto_subida')
   }
 
   const generar = async () => {
@@ -194,6 +196,7 @@ export default function Studio() {
       setDisenos(d => [nuevo, ...d])
       setActual(nuevo)
       setRestantes(json.restantes)
+      medir('diseno_creado', { estilo: json.estilo })
     } catch {
       setError('Se ha cortado la conexión. Prueba otra vez.')
     } finally {
@@ -260,6 +263,7 @@ export default function Studio() {
       if (fotoActual) attrs.push({ key: '_mockup', value: fotoActual })
       volarAlCarrito(prendaRef.current, fotoActual ?? actual.render_url)
       await cart.addItem(variantId, 1, attrs)
+      medir('anadido_carrito', { prenda, acabado, estilo: actual.style })
     } catch {
       setErrorCarrito('No se ha podido añadir. Recarga la página y prueba otra vez.')
     } finally {
@@ -284,6 +288,7 @@ export default function Studio() {
               onCerrar={() => setPanelCuenta(null)}
               onListo={() => {
                 emailDejado.current = true
+                medir('email_dejado')
                 setTimeout(() => { setPanelCuenta(null); botonCarrito.current?.click() }, 900)
               }}
             />
