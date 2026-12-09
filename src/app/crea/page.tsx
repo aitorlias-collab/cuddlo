@@ -11,8 +11,8 @@ export default function CreaPage() {
   return (
     <main>
       <Navbar />
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 pt-28 pb-20">
-        <header className="text-center mb-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 pt-20 lg:pt-28 pb-20">
+        <header className="hidden lg:block text-center mb-10">
           <h1 className="font-serif text-4xl sm:text-5xl text-ink mb-3">Tu mascota, en tu ropa. Ahora mismo.</h1>
           <p className="text-ink/60 max-w-xl mx-auto">
             Sube una foto, elige un estilo y mira cómo queda en tu prenda antes de pagar. Los 3 primeros diseños son gratis.
