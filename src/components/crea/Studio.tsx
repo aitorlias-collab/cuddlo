@@ -67,6 +67,16 @@ async function prepararFoto(file: File): Promise<File> {
   }
 }
 
+/** Mensaje de plazo según la fecha (7 días puerta a puerta). */
+function avisoPlazo(hoy = new Date()): string | null {
+  const m = hoy.getMonth(), d = hoy.getDate()
+  if (m === 11 && d <= 16) return `🎁 Pide antes del 16/12 y llega para Navidad`
+  if (m === 11 && d <= 28) return `👑 Pide antes del 28/12 y llega para Reyes`
+  return null
+}
+
+type PasoMovil = 1 | 2 | 3 | 4
+
 function Chip({ activo, onClick, children, disabled }: { activo: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}
@@ -130,6 +140,30 @@ export default function Studio() {
   const emailDejado = useRef(false)
   const botonCarrito = useRef<HTMLButtonElement>(null)
   const resultadoRef = useRef<HTMLDivElement>(null)
+  // Móvil: una pantalla por paso (1 foto · 2 estilo · 3 creando · 4 prenda). En ordenador se ve todo junto.
+  const [paso, setPasoEstado] = useState<PasoMovil>(1)
+  const inicioRef = useRef<HTMLDivElement>(null)
+  const irAPaso = useCallback((n: PasoMovil, historial = true) => {
+    setPasoEstado(n)
+    if (typeof window === 'undefined' || !window.matchMedia('(max-width: 1023px)').matches) return
+    // El gesto de "atrás" del móvil vuelve al paso anterior en vez de salir de la web
+    if (historial && n !== 3) window.history.pushState({ crea: n }, '')
+    setTimeout(() => {
+      const top = (inicioRef.current?.getBoundingClientRect().top ?? 0) + window.scrollY - 72
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+    }, 30)
+  }, [])
+  useEffect(() => {
+    const alVolver = (e: PopStateEvent) => {
+      const n = (e.state?.crea ?? 1) as PasoMovil
+      setPasoEstado(n === 3 ? 2 : n)
+    }
+    window.addEventListener('popstate', alVolver)
+    return () => window.removeEventListener('popstate', alVolver)
+  }, [])
+  /** En móvil solo se ve el bloque del paso actual; en ordenador, siempre. */
+  const soloEn = (...n: PasoMovil[]) => (n.includes(paso) ? '' : 'max-lg:hidden')
+  const plazo = avisoPlazo()
 
   // ── Sesión ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -153,6 +187,7 @@ export default function Studio() {
     setDisenos(json.designs)
     setRestantes(json.restantes)
     setActual(a => a ?? json.designs[0] ?? null)
+    if (json.designs?.length) setPasoEstado(p => (p === 1 ? 4 : p))
   }, [session])
 
   useEffect(() => { cargarDisenos() }, [cargarDisenos])
@@ -178,11 +213,14 @@ export default function Studio() {
     setFoto(lista)
     setFotoPreview(URL.createObjectURL(lista))
     medir('foto_subida')
+    irAPaso(2)
   }
 
   const generar = async () => {
     if (!session || !foto || generando) return
     setGenerando(true); setError(null)
+    irAPaso(3, false)
+    let ok = false
     try {
       const fd = new FormData()
       fd.append('foto', foto)
@@ -192,20 +230,19 @@ export default function Studio() {
       fd.append('encuadre', encuadre)
       const res = await fetch('/api/generate', { method: 'POST', body: fd, headers: { Authorization: `Bearer ${session.access_token}` } })
       const json = await res.json().catch(() => ({}))
-      if (!res.ok) { setError(json.error ?? 'Algo ha fallado. Prueba otra vez.'); return }
+      if (!res.ok) { setError(json.error ?? 'Algo ha fallado. Prueba otra vez.'); setPasoEstado(2); return }
       const nuevo: Diseno = { id: json.id, style: json.estilo, pet_name: json.nombre || null, detail: json.detalle || null, render_url: json.renderUrl }
       setDisenos(d => [nuevo, ...d])
       setActual(nuevo)
       setRestantes(json.restantes)
       medir('diseno_creado', { estilo: json.estilo })
-      // En el móvil el resultado queda debajo del formulario: lo traemos a la vista
-      if (window.matchMedia('(max-width: 1023px)').matches) {
-        setTimeout(() => resultadoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100)
-      }
+      ok = true
+      irAPaso(4)
     } catch {
       setError('Se ha cortado la conexión. Prueba otra vez.')
     } finally {
       setGenerando(false)
+      if (!ok) setPasoEstado(2)
     }
   }
 
@@ -303,8 +340,11 @@ export default function Studio() {
           </div>
         </div>
       )}
-      <div className="flex items-center justify-between px-6 py-4 bg-cream/80 border-b border-sand/25">
-        <p className="font-serif text-lg text-ink">Crea tu diseño</p>
+      <div ref={inicioRef} className="flex items-center justify-between px-6 py-4 bg-cream/80 border-b border-sand/25">
+        <p className="font-serif text-lg text-ink max-lg:hidden">Crea tu diseño</p>
+        <div className="flex gap-1.5 lg:hidden" aria-label={`Paso ${paso} de 4`}>
+          {[1, 2, 3, 4].map(n => <span key={n} className={`h-1.5 w-7 rounded-full ${n <= paso ? 'bg-brown' : 'bg-sand/50'}`} />)}
+        </div>
         <div className="flex items-center gap-4 text-xs text-ink/70">
           {restantes !== null && <span>Te quedan <strong>{restantes}</strong> diseños gratis</span>}
           {invitado
@@ -313,9 +353,23 @@ export default function Studio() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-0">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-0">
         {/* ── Lo que pide ───────────────────────────── */}
-        <div className="p-6 lg:border-r border-sand/25">
+        <div className={`p-6 lg:border-r border-sand/25 ${soloEn(1, 2)}`}>
+          {/* Móvil, paso 1: primero el producto, luego la foto */}
+          <div className={`lg:hidden mb-6 ${paso === 1 ? '' : 'hidden'}`}>
+            <h2 className="font-serif text-3xl text-ink leading-tight mb-3">Tu mascota en tu sudadera</h2>
+            <div className="relative rounded-2xl overflow-hidden border border-sand/40 bg-white aspect-[4/3]">
+              <FotoPrenda prenda="sudadera" color="crema" corte="mujer" tamano="pequeno" renderUrl="/images/estilos/navidad.webp" className="w-full h-full" />
+            </div>
+            <p className="mt-3 text-ink">
+              <span className="font-serif text-2xl">{formatCents(WEAR_PRICES.sudadera.priceImpreso)}</span>
+              <span className="text-sm text-ink/50 line-through ml-2">{formatCents(WEAR_PRICES.sudadera.compareAtImpreso)}</span>
+              <span className="text-xs text-ink/60 ml-2">Oferta de Navidad</span>
+            </p>
+            {plazo && <p className="mt-2 inline-block rounded-full bg-[#2F6B4F] text-cream text-xs font-semibold px-3 py-1.5">{plazo}</p>}
+          </div>
+          <div className={soloEn(1)}>
           <Paso n={1} titulo="Tu foto">
             <button type="button" onClick={() => inputFoto.current?.click()}
               className="w-full flex items-center gap-4 border border-dashed border-sand rounded-2xl p-4 hover:border-brown transition-colors text-left">
@@ -331,12 +385,21 @@ export default function Studio() {
             <input ref={inputFoto} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
               onChange={e => elegirFoto(e.target.files?.[0])} />
           </Paso>
+          </div>
+
+          <div className={soloEn(2)}>
+          {paso === 2 && (
+            <button type="button" onClick={() => irAPaso(1)} className="lg:hidden flex items-center gap-3 mb-4 text-xs text-brown">
+              {fotoPreview && <img src={fotoPreview} alt="" className="w-10 h-10 rounded-lg object-cover" />}
+              ‹ Cambiar foto
+            </button>
+          )}
 
           <Paso n={2} titulo="Estilo" refSeccion={pasoEstilo}>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="flex overflow-x-auto snap-x gap-2 -mx-6 px-6 pb-1 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-4 sm:overflow-visible">
               {ESTILOS_PUBLICOS.map(e => (
                 <button key={e.id} type="button" onClick={() => setEstilo(e.id)} aria-pressed={estilo === e.id}
-                  className={`text-left rounded-xl border p-1.5 transition-colors ${estilo === e.id ? 'border-brown bg-brown/10' : 'border-sand/50 bg-white hover:border-brown/60'}`}>
+                  className={`w-28 shrink-0 snap-start sm:w-auto text-left rounded-xl border p-1.5 transition-colors ${estilo === e.id ? 'border-brown bg-brown/10' : 'border-sand/50 bg-white hover:border-brown/60'}`}>
                   <span className="block aspect-square rounded-lg overflow-hidden">
                     <img src={e.muestra} alt={`Ejemplo ${e.nombre}`} loading="lazy" className="w-full h-full object-contain" />
                   </span>
@@ -377,19 +440,34 @@ export default function Studio() {
           </Paso>
 
           <button onClick={generar} disabled={!foto || generando || sinRenders}
-            className="w-full rounded-full bg-brown text-cream py-3.5 text-sm font-medium hover:bg-[#6F4A2F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+            className="max-lg:hidden w-full rounded-full bg-brown text-cream py-3.5 text-sm font-medium hover:bg-[#6F4A2F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
             {generando ? 'Creando tu diseño…' : sinRenders ? 'Has usado tus diseños gratis' : 'Generar mi diseño'}
           </button>
-          <p className="text-xs text-ink/50 text-center mt-2">
+          <p className="max-lg:hidden text-xs text-ink/50 text-center mt-2">
             {generando ? 'Suele tardar menos de un minuto. No cierres la página.' : 'Tarda menos de un minuto'}
           </p>
           {error && <p className="text-sm text-red-700 mt-3 text-center">{error}</p>}
+          </div>
         </div>
 
+        {/* Móvil, paso 3: esperando al diseño */}
+        {paso === 3 && (
+          <div className="lg:hidden p-6 text-center">
+            <div className="relative mx-auto w-full max-w-xs aspect-square rounded-2xl overflow-hidden border border-sand/40">
+              {fotoPreview && <img src={fotoPreview} alt="Tu mascota" className="w-full h-full object-cover animate-pulse" />}
+            </div>
+            <p className="mt-4 font-serif text-xl text-ink">Dibujando a {nombre.trim() || 'tu mascota'}…</p>
+            <p className="mt-1 text-xs text-ink/50">Suele tardar menos de un minuto. No cierres la página.</p>
+          </div>
+        )}
+
         {/* ── Lo que obtiene ────────────────────────── */}
-        <div ref={resultadoRef} className="p-6 bg-cream/30 scroll-mt-20">
+        <div ref={resultadoRef} className={`p-6 bg-cream/30 scroll-mt-20 ${soloEn(4)}`}>
+          {foto && !sinRenders && (
+            <button type="button" onClick={() => irAPaso(2)} className="lg:hidden mb-3 text-xs text-brown">‹ Probar otro estilo</button>
+          )}
           <div className="grid sm:grid-cols-2 gap-4 mb-6">
-            <figure>
+            <figure className="max-sm:hidden">
               <p className="text-sm font-semibold text-ink mb-3">Tu diseño</p>
               <div className="aspect-square rounded-2xl border border-sand/40 flex items-center justify-center overflow-hidden"
                 style={{ backgroundImage: 'repeating-conic-gradient(#F5EFE6 0% 25%, #FFFFFF 0% 50%)', backgroundSize: '24px 24px' }}>
@@ -495,7 +573,7 @@ export default function Studio() {
             {acabado === 'bordado' && <p className="text-xs text-ink/50">El bordado se hace en tamaño pequeño y adaptamos el diseño a hilo.</p>}
             {!bordadoPosible && prenda !== 'tote' && <p className="text-xs text-ink/50">Este estilo solo se puede imprimir.</p>}
 
-            <div className="flex items-center justify-between pt-4 border-t border-sand/30">
+            <div className="max-lg:hidden flex items-center justify-between pt-4 border-t border-sand/30">
               <p className="text-ink">
                 <span className="font-serif text-2xl">{formatCents(precioCents)}</span>
                 <span className="text-xs text-ink/50 ml-2">+ envío {formatCents(SHIPPING_ES_CENTS)}</span>
@@ -505,7 +583,7 @@ export default function Studio() {
                 {anadiendo ? 'Añadiendo…' : 'Añadir al carrito'}
               </button>
             </div>
-            {errorCarrito && <p className="text-sm text-red-700 text-right">{errorCarrito}</p>}
+            {errorCarrito && <p className="text-sm text-red-700 lg:text-right">{errorCarrito}</p>}
           </fieldset>
         </div>
       </div>
@@ -513,7 +591,7 @@ export default function Studio() {
       {/* ── Barra fija del móvil: siempre hay un siguiente paso a la vista ── */}
       <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden bg-ink/95 backdrop-blur border-t border-ink px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <div className="max-w-xl mx-auto flex items-center justify-between gap-3">
-          {actual ? (
+          {paso === 4 && actual ? (
             <>
               <p className="text-cream leading-tight">
                 <span className="font-serif text-2xl">{formatCents(precioCents)}</span>
@@ -526,18 +604,21 @@ export default function Studio() {
                 {anadiendo ? 'Añadiendo…' : 'Lo quiero'}
               </button>
             </>
-          ) : generando ? (
+          ) : paso === 3 || generando ? (
             <>
               <p className="text-cream/80 text-sm animate-pulse">Dibujando a {nombre.trim() || 'tu mascota'}…</p>
               <button type="button" disabled className="rounded-full bg-brown text-cream px-6 py-3 text-sm font-semibold opacity-70">Creando…</button>
             </>
-          ) : foto ? (
+          ) : paso === 2 && foto ? (
             <>
-              <p className="text-cream/80 text-xs leading-tight">Foto lista.<span className="block">Tarda menos de un minuto</span></p>
-              <button type="button" onClick={generar} disabled={sinRenders}
-                className="rounded-full bg-brown text-cream px-6 py-3 text-sm font-semibold disabled:opacity-60">
-                {sinRenders ? 'Sin diseños gratis' : 'Generar mi diseño'}
-              </button>
+              <p className="text-cream text-sm font-medium leading-tight">{ESTILOS_PUBLICOS.find(e => e.id === estilo)?.nombre}
+                <span className="block text-[11px] text-cream/60 font-normal">{restantes !== null ? `Te quedan ${restantes} gratis` : 'Menos de un minuto'}</span></p>
+              {sinRenders && actual
+                ? <button type="button" onClick={() => irAPaso(4)} className="rounded-full bg-brown text-cream px-6 py-3 text-sm font-semibold">Elige tu favorito</button>
+                : <button type="button" onClick={generar} disabled={sinRenders}
+                    className="rounded-full bg-brown text-cream px-6 py-3 text-sm font-semibold disabled:opacity-60">
+                    {sinRenders ? 'Sin diseños gratis' : 'Crear mi diseño'}
+                  </button>}
             </>
           ) : (
             <>
@@ -552,7 +633,7 @@ export default function Studio() {
       </div>
 
       {disenos.length > 0 && (
-        <div className="px-6 py-5 border-t border-sand/25">
+        <div className={`px-6 py-5 border-t border-sand/25 ${soloEn(4)}`}>
           <p className="text-sm font-semibold text-ink mb-3">Mis diseños <span className="font-normal text-ink/50 text-xs">· cada uno guarda lo que pediste</span></p>
           <div className="flex gap-4 overflow-x-auto pb-1">
             {disenos.map(d => (
