@@ -136,7 +136,10 @@ export default function Studio() {
   const prendaRef = useRef<HTMLDivElement>(null)
   const tallaRef = useRef<HTMLDivElement>(null)
   const [faltaTalla, setFaltaTalla] = useState(false)
-  const [panelCuenta, setPanelCuenta] = useState<null | 'entrar' | 'guardar'>(null)
+  const [panelCuenta, setPanelCuenta] = useState<null | 'entrar' | 'guardar' | 'regalo'>(null)
+  // ¿Puede conseguir 2 diseños más dejando su email? (una vez por cuenta)
+  const [regaloEmail, setRegaloEmail] = useState(false)
+  const [errorRegalo, setErrorRegalo] = useState<string | null>(null)
   const emailDejado = useRef(false)
   const botonCarrito = useRef<HTMLButtonElement>(null)
   const resultadoRef = useRef<HTMLDivElement>(null)
@@ -188,6 +191,7 @@ export default function Studio() {
     const json = await res.json()
     setDisenos(json.designs)
     setRestantes(json.restantes)
+    setRegaloEmail(!!json.regaloEmail)
     setActual(a => a ?? json.designs[0] ?? null)
     if (json.designs?.length) setPasoEstado(p => (p === 1 ? 4 : p))
   }, [session])
@@ -277,13 +281,28 @@ export default function Studio() {
     }
   }, [session, actual, claveFoto, fotos, creandoFoto, prenda, color, corte, tamano, acabado])
 
+  const pedirRegalo = async () => {
+    if (!session) return
+    setErrorRegalo(null)
+    try {
+      const { data } = await (sb?.auth.getSession() ?? Promise.resolve({ data: { session } }))
+      const token = data.session?.access_token ?? session.access_token
+      const res = await fetch('/api/regalo-email', { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) { setErrorRegalo(json.error ?? 'No se ha podido. Prueba otra vez.'); setPanelCuenta(null); return }
+      setRestantes(json.restantes)
+      setRegaloEmail(false)
+      setTimeout(() => { setPanelCuenta(null); irAPaso(foto ? 2 : 1) }, 1200)
+    } catch {
+      setErrorRegalo('Se ha cortado la conexión. Prueba otra vez.'); setPanelCuenta(null)
+    }
+  }
+  /** Sin diseños gratis, pero puede ganar 2 dejando su email */
+  const ofrecerRegalo = () => setPanelCuenta('regalo')
+
   const anadirAlCarrito = async () => {
     if (!actual) return
-    // Invitado: pedimos el email una vez antes de ir al carrito
-    if (session?.user.is_anonymous && !session.user.email && !emailDejado.current) {
-      setPanelCuenta('guardar')
-      return
-    }
+    // Ya no pedimos el email antes del carrito: Shopify lo pide al pagar
     if (prenda !== 'tote' && !talla) {
       setErrorCarrito('Elige una talla.'); setFaltaTalla(true)
       tallaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -328,6 +347,7 @@ export default function Studio() {
   const invitado = !!session.user.is_anonymous
 
   const sinRenders = restantes !== null && restantes <= 0
+  const puedeRegalo = sinRenders && regaloEmail
 
   return (
     <>
@@ -341,6 +361,7 @@ export default function Studio() {
               onListo={() => {
                 emailDejado.current = true
                 medir('email_dejado')
+                if (panelCuenta === 'regalo') { pedirRegalo(); return }
                 setTimeout(() => { setPanelCuenta(null); botonCarrito.current?.click() }, 900)
               }}
             />
@@ -449,14 +470,22 @@ export default function Studio() {
             </div>
           </Paso>
 
-          <button onClick={generar} disabled={!foto || generando || sinRenders}
+          {puedeRegalo ? (
+            <button type="button" onClick={ofrecerRegalo}
+              className="max-lg:hidden w-full rounded-full bg-[#2F6B4F] text-cream py-3.5 text-sm font-semibold hover:opacity-90 transition-opacity">
+              🎁 Consigue 2 diseños más gratis
+            </button>
+          ) : (
+            <button onClick={generar} disabled={!foto || generando || sinRenders}
             className="max-lg:hidden w-full rounded-full bg-brown text-cream py-3.5 text-sm font-medium hover:bg-[#6F4A2F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
             {generando ? 'Creando tu diseño…' : sinRenders ? 'Has usado tus diseños gratis' : 'Generar mi diseño'}
           </button>
+          )}
           <p className="max-lg:hidden text-xs text-ink/50 text-center mt-2">
             {generando ? 'Suele tardar menos de un minuto. No cierres la página.' : 'Tarda menos de un minuto'}
           </p>
           {error && <p className="text-sm text-red-700 mt-3 text-center">{error}</p>}
+          {errorRegalo && <p className="text-sm text-red-700 mt-3 text-center">{errorRegalo}</p>}
           </div>
         </div>
 
@@ -473,9 +502,13 @@ export default function Studio() {
 
         {/* ── Lo que obtiene ────────────────────────── */}
         <div ref={resultadoRef} className={`p-6 bg-cream/30 scroll-mt-20 lg:contents ${soloEn(4)}`}>
-          {foto && !sinRenders && (
+          {puedeRegalo ? (
+            <button type="button" onClick={ofrecerRegalo}
+              className="lg:hidden mb-3 w-full rounded-full bg-[#2F6B4F] text-cream py-2.5 text-sm font-semibold">🎁 Consigue 2 diseños más gratis</button>
+          ) : foto && !sinRenders && (
             <button type="button" onClick={() => irAPaso(2)} className="lg:hidden mb-3 text-xs text-brown">‹ Probar otro estilo</button>
           )}
+          {errorRegalo && <p className="lg:hidden text-sm text-red-700 mb-3">{errorRegalo}</p>}
           <div className="grid sm:grid-cols-2 gap-4 mb-6 lg:col-start-2 lg:row-start-1 lg:mb-0 lg:p-5 lg:bg-cream/30 lg:flex lg:flex-col lg:gap-3 lg:min-h-0">
             <div className="max-lg:hidden flex items-center gap-2">
               {([['prenda', 'En la prenda'], ['diseno', 'Solo el diseño']] as const).map(([v, txt]) => (
@@ -650,7 +683,9 @@ export default function Studio() {
             <>
               <p className="text-cream text-sm font-medium leading-tight">{ESTILOS_PUBLICOS.find(e => e.id === estilo)?.nombre}
                 <span className="block text-[11px] text-cream/60 font-normal">{restantes !== null ? `Te quedan ${restantes} gratis` : 'Menos de un minuto'}</span></p>
-              {sinRenders && actual
+              {puedeRegalo
+                ? <button type="button" onClick={ofrecerRegalo} className="rounded-full bg-[#2F6B4F] text-cream px-5 py-3 text-sm font-semibold">🎁 2 diseños más gratis</button>
+                : sinRenders && actual
                 ? <button type="button" onClick={() => irAPaso(4)} className="rounded-full bg-brown text-cream px-6 py-3 text-sm font-semibold">Elige tu favorito</button>
                 : <button type="button" onClick={generar} disabled={sinRenders}
                     className="rounded-full bg-brown text-cream px-6 py-3 text-sm font-semibold disabled:opacity-60">
