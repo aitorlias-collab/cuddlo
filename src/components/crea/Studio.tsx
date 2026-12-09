@@ -80,7 +80,7 @@ type PasoMovil = 1 | 2 | 3 | 4
 function Chip({ activo, onClick, children, disabled }: { activo: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}
-      className={`px-4 py-2 rounded-full text-sm border transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
+      className={`px-4 py-2 lg:px-3 lg:py-1.5 rounded-full text-sm lg:text-[13px] border transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
         activo ? 'border-brown bg-brown/10 text-ink font-medium' : 'border-sand/50 bg-white text-ink/80 hover:border-brown/60'}`}>
       {children}
     </button>
@@ -89,8 +89,8 @@ function Chip({ activo, onClick, children, disabled }: { activo: boolean; onClic
 
 function Paso({ n, titulo, children, refSeccion }: { n: number; titulo: string; children: React.ReactNode; refSeccion?: React.Ref<HTMLElement> }) {
   return (
-    <section ref={refSeccion} className="mb-6 scroll-mt-24">
-      <h3 className="text-sm font-semibold text-ink mb-3">{n} · {titulo}</h3>
+    <section ref={refSeccion} className="mb-6 lg:mb-4 scroll-mt-24">
+      <h3 className="text-sm font-semibold text-ink mb-3 lg:mb-2">{n} · {titulo}</h3>
       {children}
     </section>
   )
@@ -164,6 +164,8 @@ export default function Studio() {
   /** En móvil solo se ve el bloque del paso actual; en ordenador, siempre. */
   const soloEn = (...n: PasoMovil[]) => (n.includes(paso) ? '' : 'max-lg:hidden')
   const plazo = avisoPlazo()
+  // Ordenador: el visor central enseña la prenda o el diseño solo
+  const [vista, setVista] = useState<'prenda' | 'diseno'>('prenda')
 
   // ── Sesión ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -202,6 +204,10 @@ export default function Studio() {
     const p = WEAR_PRICES[prenda]
     return acabado === 'bordado' && p.priceBordado ? p.priceBordado : p.priceImpreso
   }, [prenda, acabado])
+  const precioAntesCents = useMemo(() => {
+    const p = WEAR_PRICES[prenda]
+    return acabado === 'bordado' && p.compareAtBordado ? p.compareAtBordado : p.compareAtImpreso
+  }, [prenda, acabado])
 
   // ── Acciones ────────────────────────────────────────────────────────────────
   const elegirFoto = async (file: File | undefined) => {
@@ -237,6 +243,7 @@ export default function Studio() {
       setRestantes(json.restantes)
       medir('diseno_creado', { estilo: json.estilo })
       ok = true
+      setVista('prenda')
       irAPaso(4)
     } catch {
       setError('Se ha cortado la conexión. Prueba otra vez.')
@@ -324,7 +331,7 @@ export default function Studio() {
 
   return (
     <>
-    <div className="bg-white/70 border border-sand/30 rounded-3xl shadow-[0_4px_24px_rgba(44,24,16,0.06)] overflow-hidden">
+    <div className="bg-white/70 border border-sand/30 rounded-3xl shadow-[0_4px_24px_rgba(44,24,16,0.06)] overflow-hidden lg:h-[calc(100dvh-6rem)] lg:min-h-[580px] lg:flex lg:flex-col">
       {panelCuenta && (
         <div className="fixed inset-0 z-[60] bg-ink/40 flex items-center justify-center p-4" onClick={() => setPanelCuenta(null)}>
           <div className="w-full max-w-md" onClick={e => e.stopPropagation()}>
@@ -340,8 +347,9 @@ export default function Studio() {
           </div>
         </div>
       )}
-      <div ref={inicioRef} className="flex items-center justify-between px-6 py-4 bg-cream/80 border-b border-sand/25">
+      <div ref={inicioRef} className="flex items-center justify-between px-6 py-4 lg:py-3 bg-cream/80 border-b border-sand/25">
         <p className="font-serif text-lg text-ink max-lg:hidden">Crea tu diseño</p>
+        {plazo && <p className="max-lg:hidden text-xs font-semibold text-[#2F6B4F]">{plazo}</p>}
         <div className="flex gap-1.5 lg:hidden" aria-label={`Paso ${paso} de 4`}>
           {[1, 2, 3, 4].map(n => <span key={n} className={`h-1.5 w-7 rounded-full ${n <= paso ? 'bg-brown' : 'bg-sand/50'}`} />)}
         </div>
@@ -353,9 +361,9 @@ export default function Studio() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-0">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)_minmax(280px,330px)] lg:flex-1 lg:min-h-0 gap-0">
         {/* ── Lo que pide ───────────────────────────── */}
-        <div className={`p-6 lg:border-r border-sand/25 ${soloEn(1, 2)}`}>
+        <div className={`p-6 lg:p-5 lg:border-r border-sand/25 lg:overflow-y-auto ${soloEn(1, 2)}`}>
           {/* Móvil, paso 1: primero el producto, luego la foto */}
           <div className={`lg:hidden mb-6 ${paso === 1 ? '' : 'hidden'}`}>
             <h2 className="font-serif text-3xl text-ink leading-tight mb-3">Tu mascota en tu sudadera</h2>
@@ -372,10 +380,10 @@ export default function Studio() {
           <div className={soloEn(1)}>
           <Paso n={1} titulo="Tu foto">
             <button type="button" onClick={() => inputFoto.current?.click()}
-              className="w-full flex items-center gap-4 border border-dashed border-sand rounded-2xl p-4 hover:border-brown transition-colors text-left">
+              className="w-full flex items-center gap-4 border border-dashed border-sand rounded-2xl p-4 lg:p-3 hover:border-brown transition-colors text-left">
               {fotoPreview
-                ? <img src={fotoPreview} alt="Tu mascota" className="w-20 h-20 rounded-xl object-cover" />
-                : <span className="w-20 h-20 rounded-xl bg-cream flex items-center justify-center text-2xl" aria-hidden="true">🐾</span>}
+                ? <img src={fotoPreview} alt="Tu mascota" className="w-20 h-20 lg:w-14 lg:h-14 rounded-xl object-cover" />
+                : <span className="w-20 h-20 lg:w-14 lg:h-14 rounded-xl bg-cream flex items-center justify-center text-2xl" aria-hidden="true">🐾</span>}
               <span className="text-sm text-ink/80">
                 {foto ? 'Cambiar foto' : 'Sube una foto de tu mascota'}
                 <span className="block text-xs text-ink/50 mt-1">Mejor de frente, con buena luz y la cara bien visible.</span>
@@ -396,7 +404,7 @@ export default function Studio() {
           )}
 
           <Paso n={2} titulo="Estilo" refSeccion={pasoEstilo}>
-            <div className="flex overflow-x-auto snap-x gap-2 -mx-6 px-6 pb-1 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-4 sm:overflow-visible">
+            <div className="flex overflow-x-auto snap-x gap-2 -mx-6 px-6 pb-1 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-4 lg:grid-cols-5 lg:gap-1.5 sm:overflow-visible">
               {ESTILOS_PUBLICOS.map(e => (
                 <button key={e.id} type="button" onClick={() => setEstilo(e.id)} aria-pressed={estilo === e.id}
                   className={`w-28 shrink-0 snap-start sm:w-auto text-left rounded-xl border p-1.5 transition-colors ${estilo === e.id ? 'border-brown bg-brown/10' : 'border-sand/50 bg-white hover:border-brown/60'}`}>
@@ -407,8 +415,8 @@ export default function Studio() {
                 </button>
               ))}
             </div>
-            <p className="text-xs text-ink/50 mt-2">{ESTILOS_PUBLICOS.find(e => e.id === estilo)?.descripcion}</p>
-            <div className="flex flex-wrap gap-2 mt-3">
+            <p className="text-xs text-ink/50 mt-2 lg:hidden">{ESTILOS_PUBLICOS.find(e => e.id === estilo)?.descripcion}</p>
+            <div className="flex flex-wrap gap-2 mt-3 lg:mt-2">
               {ENCUADRES.map(f => (
                 <Chip key={f.id} activo={encuadre === f.id} onClick={() => setEncuadre(f.id)}>{f.nombre}</Chip>
               ))}
@@ -416,14 +424,16 @@ export default function Studio() {
           </Paso>
 
           <Paso n={3} titulo="Nombre y detalle (opcional)">
+            <div className="lg:grid lg:grid-cols-[2fr_3fr] lg:gap-2">
             <input value={nombre} maxLength={NOMBRE_MAX} onChange={e => setNombre(e.target.value)} placeholder="Nombre de tu mascota"
-              className="w-full rounded-xl border border-sand/50 bg-white px-4 py-2.5 text-sm mb-2 focus:outline-none focus:border-brown" />
+              className="w-full rounded-xl border border-sand/50 bg-white px-4 py-2.5 text-sm mb-2 lg:mb-0 focus:outline-none focus:border-brown" />
             <div className="relative">
               <input value={detalle} maxLength={DETALLE_MAX} onChange={e => setDetalle(e.target.value)} placeholder="Ej.: con pañuelo rojo"
                 className="w-full rounded-xl border border-sand/50 bg-white px-4 py-2.5 pr-14 text-sm focus:outline-none focus:border-brown" />
               <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] text-ink/40">{detalle.length}/{DETALLE_MAX}</span>
             </div>
-            <div className="flex flex-wrap gap-1.5 mt-2">
+            </div>
+            <div className="flex flex-wrap gap-1.5 mt-2 lg:hidden">
               {SUGERENCIAS.map(t => {
                 const puesta = detalle.includes(t)
                 return (
@@ -462,14 +472,25 @@ export default function Studio() {
         )}
 
         {/* ── Lo que obtiene ────────────────────────── */}
-        <div ref={resultadoRef} className={`p-6 bg-cream/30 scroll-mt-20 ${soloEn(4)}`}>
+        <div ref={resultadoRef} className={`p-6 bg-cream/30 scroll-mt-20 lg:contents ${soloEn(4)}`}>
           {foto && !sinRenders && (
             <button type="button" onClick={() => irAPaso(2)} className="lg:hidden mb-3 text-xs text-brown">‹ Probar otro estilo</button>
           )}
-          <div className="grid sm:grid-cols-2 gap-4 mb-6">
-            <figure className="max-sm:hidden">
-              <p className="text-sm font-semibold text-ink mb-3">Tu diseño</p>
-              <div className="aspect-square rounded-2xl border border-sand/40 flex items-center justify-center overflow-hidden"
+          <div className="grid sm:grid-cols-2 gap-4 mb-6 lg:col-start-2 lg:row-start-1 lg:mb-0 lg:p-5 lg:bg-cream/30 lg:flex lg:flex-col lg:gap-3 lg:min-h-0">
+            <div className="max-lg:hidden flex items-center gap-2">
+              {([['prenda', 'En la prenda'], ['diseno', 'Solo el diseño']] as const).map(([v, txt]) => (
+                <button key={v} type="button" onClick={() => setVista(v)}
+                  className={`px-4 py-1.5 rounded-full text-xs border transition-colors ${vista === v ? 'bg-ink text-cream border-ink' : 'border-sand/60 text-ink/70 hover:border-brown'}`}>{txt}</button>
+              ))}
+              {actual && (
+                <span className="ml-auto text-xs text-ink/60 truncate">
+                  {ESTILOS_PUBLICOS.find(e => e.id === actual.style)?.nombre}{actual.pet_name && ` · ${actual.pet_name}`}
+                </span>
+              )}
+            </div>
+            <figure className={`max-sm:hidden lg:flex-1 lg:min-h-0 lg:flex-col ${vista === 'diseno' ? 'lg:flex' : 'lg:hidden'}`}>
+              <p className="text-sm font-semibold text-ink mb-3 lg:hidden">Tu diseño</p>
+              <div className="aspect-square lg:flex-1 lg:min-h-0 lg:w-auto lg:max-w-full lg:mx-auto rounded-2xl border border-sand/40 flex items-center justify-center overflow-hidden"
                 style={{ backgroundImage: 'repeating-conic-gradient(#F5EFE6 0% 25%, #FFFFFF 0% 50%)', backgroundSize: '24px 24px' }}>
                 {generando
                   ? <span className="text-sm text-ink/50 animate-pulse">Dibujando…</span>
@@ -478,7 +499,7 @@ export default function Studio() {
                     : <span className="text-sm text-ink/40 px-6 text-center">Aquí aparecerá tu diseño</span>}
               </div>
               {actual && (
-                <figcaption className="text-xs text-ink/60 mt-2 text-center">
+                <figcaption className="text-xs text-ink/60 mt-2 text-center lg:hidden">
                   {ESTILOS_PUBLICOS.find(e => e.id === actual.style)?.nombre}
                   {actual.pet_name && ` · ${actual.pet_name}`}
                   {actual.detail && ` · ${actual.detail}`}
@@ -491,15 +512,20 @@ export default function Studio() {
                 </button>
               )}
             </figure>
-            <figure>
-              <p className="text-sm font-semibold text-ink mb-3">En la prenda</p>
-              <div ref={prendaRef} className="relative aspect-square rounded-2xl border border-sand/40 bg-white flex items-center justify-center overflow-hidden">
+            <figure className={`lg:flex-1 lg:min-h-0 lg:flex-col ${vista === 'prenda' ? 'lg:flex' : 'lg:hidden'}`}>
+              <p className="text-sm font-semibold text-ink mb-3 lg:hidden">En la prenda</p>
+              <div ref={prendaRef} className="relative aspect-square lg:flex-1 lg:min-h-0 lg:w-auto lg:max-w-full lg:mx-auto rounded-2xl border border-sand/40 bg-white flex items-center justify-center overflow-hidden">
                 {fotoActual
                   ? <a href={fotoActual} target="_blank" rel="noopener noreferrer" className="w-full h-full">
                       <img src={fotoActual} alt="Tu diseño en la prenda" className="w-full h-full object-cover" />
                     </a>
                   : <FotoPrenda prenda={prenda} color={color} corte={corte} tamano={tamano}
                       renderUrl={actual?.render_url ?? null} tintaClara={tintaClara} className="w-full h-full" />}
+                {generando && (
+                  <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
+                    <span className="text-sm text-ink/70 animate-pulse px-6 text-center">Dibujando a {nombre.trim() || 'tu mascota'}…</span>
+                  </div>
+                )}
                 {claveFoto && creandoFoto === claveFoto && (
                   <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
                     <span className="text-sm text-ink/70 animate-pulse px-6 text-center">Poniéndolo en la prenda real…</span>
@@ -513,13 +539,23 @@ export default function Studio() {
                 </button>
               )}
               {errorFoto && <p className="text-xs text-red-700 mt-1 text-center">{errorFoto}</p>}
-              <figcaption className="text-xs text-ink/60 mt-2 text-center">
+              <figcaption className="text-xs text-ink/60 mt-2 text-center lg:hidden">
                 {PRENDAS.find(p => p.id === prenda)?.nombre}{prenda !== 'tote' && ` ${COLORES.find(c => c.id === color)?.nombre.toLowerCase()}`}
               </figcaption>
             </figure>
+            {disenos.length > 1 && (
+              <div className="max-lg:hidden flex gap-2 overflow-x-auto shrink-0">
+                {disenos.map(d => (
+                  <button key={d.id} type="button" onClick={() => setActual(d)} title={ESTILOS_PUBLICOS.find(e => e.id === d.style)?.nombre}
+                    className={`shrink-0 rounded-xl border p-1 ${actual?.id === d.id ? 'border-brown bg-brown/10' : 'border-sand/40 bg-white'}`}>
+                    <img src={d.render_url} alt="" className="w-11 h-11 object-contain rounded-lg bg-cream" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          <fieldset disabled={!actual} className="disabled:opacity-50 space-y-4">
+          <fieldset disabled={!actual} className="disabled:opacity-50 space-y-4 lg:col-start-3 lg:row-start-1 lg:p-5 lg:border-l border-sand/25 lg:overflow-y-auto lg:flex lg:flex-col lg:space-y-0 lg:gap-3 lg:min-h-0">
             <div>
               <p className="text-sm font-semibold text-ink mb-2">Prenda</p>
               <div className="flex flex-wrap gap-2">
@@ -573,14 +609,15 @@ export default function Studio() {
             {acabado === 'bordado' && <p className="text-xs text-ink/50">El bordado se hace en tamaño pequeño y adaptamos el diseño a hilo.</p>}
             {!bordadoPosible && prenda !== 'tote' && <p className="text-xs text-ink/50">Este estilo solo se puede imprimir.</p>}
 
-            <div className="max-lg:hidden flex items-center justify-between pt-4 border-t border-sand/30">
+            <div className="max-lg:hidden lg:mt-auto flex flex-col gap-2.5 pt-3 border-t border-sand/30">
               <p className="text-ink">
                 <span className="font-serif text-2xl">{formatCents(precioCents)}</span>
-                <span className="text-xs text-ink/50 ml-2">+ envío {formatCents(SHIPPING_ES_CENTS)}</span>
+                {precioAntesCents > precioCents && <span className="text-sm text-ink/50 line-through ml-2">{formatCents(precioAntesCents)}</span>}
+                <span className="block text-xs text-ink/50 mt-0.5">+ envío {formatCents(SHIPPING_ES_CENTS)} · Pago seguro</span>
               </p>
               <button ref={botonCarrito} onClick={anadirAlCarrito} disabled={!actual || anadiendo || cart.isLoading}
-                className="rounded-full bg-ink text-cream px-6 py-3 text-sm font-medium hover:bg-brown transition-colors disabled:opacity-50">
-                {anadiendo ? 'Añadiendo…' : 'Añadir al carrito'}
+                className="w-full rounded-full bg-brown text-cream px-6 py-3.5 text-sm font-semibold hover:bg-[#6F4A2F] transition-colors disabled:opacity-50">
+                {anadiendo ? 'Añadiendo…' : !actual ? 'Crea tu diseño primero' : 'Lo quiero'}
               </button>
             </div>
             {errorCarrito && <p className="text-sm text-red-700 lg:text-right">{errorCarrito}</p>}
@@ -633,7 +670,7 @@ export default function Studio() {
       </div>
 
       {disenos.length > 0 && (
-        <div className={`px-6 py-5 border-t border-sand/25 ${soloEn(4)}`}>
+        <div className={`px-6 py-5 border-t border-sand/25 lg:hidden ${soloEn(4)}`}>
           <p className="text-sm font-semibold text-ink mb-3">Mis diseños <span className="font-normal text-ink/50 text-xs">· cada uno guarda lo que pediste</span></p>
           <div className="flex gap-4 overflow-x-auto pb-1">
             {disenos.map(d => (
