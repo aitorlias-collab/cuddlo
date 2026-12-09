@@ -5,7 +5,7 @@ import { volarAlCarrito } from '@/lib/volar-al-carrito'
 import type { Session } from '@supabase/supabase-js'
 import { supabaseBrowser } from '@/lib/supabase-browser'
 import { ESTILOS_PUBLICOS, ENCUADRES, SUGERENCIAS, DETALLE_MAX, NOMBRE_MAX, type EstiloId, type Encuadre } from '@/lib/estilos-publicos'
-import { WEAR_PRICES, SHIPPING_ES_CENTS, formatCents } from '@/lib/prices'
+import { WEAR_PRICES, formatCents } from '@/lib/prices'
 import { getWearVariantId } from '@/lib/shopify'
 import { useCart } from '@/context/CartContext'
 import { medir } from '@/lib/medir'
@@ -613,7 +613,7 @@ export default function Studio() {
               <p className="text-ink">
                 <span className="font-serif text-2xl">{formatCents(precioCents)}</span>
                 {precioAntesCents > precioCents && <span className="text-sm text-ink/50 line-through ml-2">{formatCents(precioAntesCents)}</span>}
-                <span className="block text-xs text-ink/50 mt-0.5">+ envío {formatCents(SHIPPING_ES_CENTS)} · Pago seguro</span>
+                <span className="block text-xs text-ink/50 mt-0.5">Pago seguro</span>
               </p>
               <button ref={botonCarrito} onClick={anadirAlCarrito} disabled={!actual || anadiendo || cart.isLoading}
                 className="w-full rounded-full bg-brown text-cream px-6 py-3.5 text-sm font-semibold hover:bg-[#6F4A2F] transition-colors disabled:opacity-50">
@@ -633,7 +633,7 @@ export default function Studio() {
               <p className="text-cream leading-tight">
                 <span className="font-serif text-2xl">{formatCents(precioCents)}</span>
                 <span className="block text-[11px] text-cream/60">
-                  {PRENDAS.find(p => p.id === prenda)?.nombre}{prenda !== 'tote' && (talla ? ` · ${talla}` : ' · elige talla')} · + envío
+                  {PRENDAS.find(p => p.id === prenda)?.nombre}{prenda !== 'tote' && (talla ? ` · ${talla}` : ' · elige talla')}
                 </span>
               </p>
               <button type="button" onClick={anadirAlCarrito} disabled={anadiendo || cart.isLoading}
