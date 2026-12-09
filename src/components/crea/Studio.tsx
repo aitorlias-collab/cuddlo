@@ -129,6 +129,7 @@ export default function Studio() {
   const [panelCuenta, setPanelCuenta] = useState<null | 'entrar' | 'guardar'>(null)
   const emailDejado = useRef(false)
   const botonCarrito = useRef<HTMLButtonElement>(null)
+  const resultadoRef = useRef<HTMLDivElement>(null)
 
   // ── Sesión ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -197,6 +198,10 @@ export default function Studio() {
       setActual(nuevo)
       setRestantes(json.restantes)
       medir('diseno_creado', { estilo: json.estilo })
+      // En el móvil el resultado queda debajo del formulario: lo traemos a la vista
+      if (window.matchMedia('(max-width: 1023px)').matches) {
+        setTimeout(() => resultadoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100)
+      }
     } catch {
       setError('Se ha cortado la conexión. Prueba otra vez.')
     } finally {
@@ -279,6 +284,7 @@ export default function Studio() {
   const sinRenders = restantes !== null && restantes <= 0
 
   return (
+    <>
     <div className="bg-white/70 border border-sand/30 rounded-3xl shadow-[0_4px_24px_rgba(44,24,16,0.06)] overflow-hidden">
       {panelCuenta && (
         <div className="fixed inset-0 z-[60] bg-ink/40 flex items-center justify-center p-4" onClick={() => setPanelCuenta(null)}>
@@ -379,7 +385,7 @@ export default function Studio() {
         </div>
 
         {/* ── Lo que obtiene ────────────────────────── */}
-        <div className="p-6 bg-cream/30">
+        <div ref={resultadoRef} className="p-6 bg-cream/30 scroll-mt-20">
           <div className="grid sm:grid-cols-2 gap-4 mb-6">
             <figure>
               <p className="text-sm font-semibold text-ink mb-3">Tu diseño</p>
@@ -502,6 +508,47 @@ export default function Studio() {
         </div>
       </div>
 
+      {/* ── Barra fija del móvil: siempre hay un siguiente paso a la vista ── */}
+      <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden bg-ink/95 backdrop-blur border-t border-ink px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="max-w-xl mx-auto flex items-center justify-between gap-3">
+          {actual ? (
+            <>
+              <p className="text-cream leading-tight">
+                <span className="font-serif text-2xl">{formatCents(precioCents)}</span>
+                <span className="block text-[11px] text-cream/60">
+                  {PRENDAS.find(p => p.id === prenda)?.nombre}{prenda !== 'tote' && (talla ? ` · ${talla}` : ' · elige talla')} · + envío
+                </span>
+              </p>
+              <button type="button" onClick={anadirAlCarrito} disabled={anadiendo || cart.isLoading}
+                className="rounded-full bg-brown text-cream px-7 py-3 text-sm font-semibold disabled:opacity-60">
+                {anadiendo ? 'Añadiendo…' : 'Lo quiero'}
+              </button>
+            </>
+          ) : generando ? (
+            <>
+              <p className="text-cream/80 text-sm animate-pulse">Dibujando a {nombre.trim() || 'tu mascota'}…</p>
+              <button type="button" disabled className="rounded-full bg-brown text-cream px-6 py-3 text-sm font-semibold opacity-70">Creando…</button>
+            </>
+          ) : foto ? (
+            <>
+              <p className="text-cream/80 text-xs leading-tight">Foto lista.<span className="block">Tarda menos de un minuto</span></p>
+              <button type="button" onClick={generar} disabled={sinRenders}
+                className="rounded-full bg-brown text-cream px-6 py-3 text-sm font-semibold disabled:opacity-60">
+                {sinRenders ? 'Sin diseños gratis' : 'Generar mi diseño'}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-cream text-sm font-medium leading-tight">Gratis<span className="block text-[11px] text-cream/60 font-normal">Pruébalo antes de pagar</span></p>
+              <button type="button" onClick={() => inputFoto.current?.click()}
+                className="rounded-full bg-brown text-cream px-6 py-3 text-sm font-semibold">
+                📷 Sube su foto
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
       {disenos.length > 0 && (
         <div className="px-6 py-5 border-t border-sand/25">
           <p className="text-sm font-semibold text-ink mb-3">Mis diseños <span className="font-normal text-ink/50 text-xs">· cada uno guarda lo que pediste</span></p>
@@ -520,5 +567,8 @@ export default function Studio() {
         </div>
       )}
     </div>
+    {/* Hueco para que la barra fija del móvil no tape el final de la página */}
+    <div className="h-20 lg:hidden" aria-hidden="true" />
+    </>
   )
 }
