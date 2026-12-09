@@ -4,6 +4,7 @@ import { supabaseAdmin, usuarioDesdeRequest } from '@/lib/supabase-server'
 import { subirAR2 } from '@/lib/r2'
 import { construirPrompt, getEstilo, getEncuadre, limpiarTexto, DETALLE_MAX, NOMBRE_MAX } from '@/lib/estilos'
 import { GEN_CONFIG } from '@/lib/generador-config'
+import { avisarTope } from '@/lib/aviso-tope'
 
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp']
 
@@ -45,6 +46,7 @@ export async function POST(req: NextRequest) {
   })
   if (claimError || !designId) {
     const code = Object.keys(MENSAJES).find(k => claimError?.message?.includes(k))
+    if (code === 'LIMIT_GLOBAL') await avisarTope(db, 'disenos', GEN_CONFIG.globalDaily)
     if (code) return NextResponse.json({ error: MENSAJES[code].error, code }, { status: MENSAJES[code].status })
     console.error('[generate] claim error', claimError)
     return NextResponse.json({ error: 'No se ha podido iniciar el diseño' }, { status: 500 })
