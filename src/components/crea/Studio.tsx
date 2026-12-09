@@ -167,8 +167,6 @@ export default function Studio() {
   /** En móvil solo se ve el bloque del paso actual; en ordenador, siempre. */
   const soloEn = (...n: PasoMovil[]) => (n.includes(paso) ? '' : 'max-lg:hidden')
   const plazo = avisoPlazo()
-  // Ordenador: el visor central enseña la prenda o el diseño solo
-  const [vista, setVista] = useState<'prenda' | 'diseno'>('prenda')
 
   // ── Sesión ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -247,7 +245,6 @@ export default function Studio() {
       setRestantes(json.restantes)
       medir('diseno_creado', { estilo: json.estilo })
       ok = true
-      setVista('prenda')
       irAPaso(4)
     } catch {
       setError('Se ha cortado la conexión. Prueba otra vez.')
@@ -509,21 +506,17 @@ export default function Studio() {
             <button type="button" onClick={() => irAPaso(2)} className="lg:hidden mb-3 text-xs text-brown">‹ Probar otro estilo</button>
           )}
           {errorRegalo && <p className="lg:hidden text-sm text-red-700 mb-3">{errorRegalo}</p>}
-          <div className="grid sm:grid-cols-2 gap-4 mb-6 lg:col-start-2 lg:row-start-1 lg:mb-0 lg:p-5 lg:bg-cream/30 lg:flex lg:flex-col lg:gap-3 lg:min-h-0">
-            <div className="max-lg:hidden flex items-center gap-2">
-              {([['prenda', 'En la prenda'], ['diseno', 'Solo el diseño']] as const).map(([v, txt]) => (
-                <button key={v} type="button" onClick={() => setVista(v)}
-                  className={`px-4 py-1.5 rounded-full text-xs border transition-colors ${vista === v ? 'bg-ink text-cream border-ink' : 'border-sand/60 text-ink/70 hover:border-brown'}`}>{txt}</button>
-              ))}
+          <div className="grid sm:grid-cols-2 gap-4 mb-6 lg:col-start-2 lg:row-start-1 lg:mb-0 lg:p-5 lg:bg-cream/30 lg:grid-cols-2 lg:content-start lg:gap-4 lg:min-h-0 lg:overflow-y-auto">
+            <div className="max-lg:hidden flex items-center gap-2 lg:col-span-2">
               {actual && (
                 <span className="ml-auto text-xs text-ink/60 truncate">
                   {ESTILOS_PUBLICOS.find(e => e.id === actual.style)?.nombre}{actual.pet_name && ` · ${actual.pet_name}`}
                 </span>
               )}
             </div>
-            <figure className={`max-sm:hidden lg:flex-1 lg:min-h-0 lg:flex-col ${vista === 'diseno' ? 'lg:flex' : 'lg:hidden'}`}>
-              <p className="text-sm font-semibold text-ink mb-3 lg:hidden">Tu diseño</p>
-              <div className="aspect-square lg:flex-1 lg:min-h-0 lg:w-auto lg:max-w-full lg:mx-auto rounded-2xl border border-sand/40 flex items-center justify-center overflow-hidden"
+            <figure className="max-sm:hidden">
+              <p className="text-sm font-semibold text-ink mb-3 lg:mb-2">Tu diseño</p>
+              <div className="aspect-square rounded-2xl border border-sand/40 flex items-center justify-center overflow-hidden"
                 style={{ backgroundImage: 'repeating-conic-gradient(#F5EFE6 0% 25%, #FFFFFF 0% 50%)', backgroundSize: '24px 24px' }}>
                 {generando
                   ? <span className="text-sm text-ink/50 animate-pulse">Dibujando…</span>
@@ -545,9 +538,9 @@ export default function Studio() {
                 </button>
               )}
             </figure>
-            <figure className={`lg:flex-1 lg:min-h-0 lg:flex-col ${vista === 'prenda' ? 'lg:flex' : 'lg:hidden'}`}>
-              <p className="text-sm font-semibold text-ink mb-3 lg:hidden">En la prenda</p>
-              <div ref={prendaRef} className="relative aspect-square lg:flex-1 lg:min-h-0 lg:w-auto lg:max-w-full lg:mx-auto rounded-2xl border border-sand/40 bg-white flex items-center justify-center overflow-hidden">
+            <figure>
+              <p className="text-sm font-semibold text-ink mb-3 lg:mb-2">En la prenda</p>
+              <div ref={prendaRef} className="relative aspect-square rounded-2xl border border-sand/40 bg-white flex items-center justify-center overflow-hidden">
                 {fotoActual
                   ? <a href={fotoActual} target="_blank" rel="noopener noreferrer" className="w-full h-full">
                       <img src={fotoActual} alt="Tu diseño en la prenda" className="w-full h-full object-cover" />
@@ -577,7 +570,7 @@ export default function Studio() {
               </figcaption>
             </figure>
             {disenos.length > 1 && (
-              <div className="max-lg:hidden flex gap-2 overflow-x-auto shrink-0">
+              <div className="max-lg:hidden lg:col-span-2 flex gap-2 overflow-x-auto shrink-0">
                 {disenos.map(d => (
                   <button key={d.id} type="button" onClick={() => setActual(d)} title={ESTILOS_PUBLICOS.find(e => e.id === d.style)?.nombre}
                     className={`shrink-0 rounded-xl border p-1 ${actual?.id === d.id ? 'border-brown bg-brown/10' : 'border-sand/40 bg-white'}`}>
