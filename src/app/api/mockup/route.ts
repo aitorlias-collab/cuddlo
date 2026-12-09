@@ -4,6 +4,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { supabaseAdmin, usuarioDesdeRequest } from '@/lib/supabase-server'
 import { subirAR2 } from '@/lib/r2'
 import { GEN_CONFIG } from '@/lib/generador-config'
+import { avisarTope } from '@/lib/aviso-tope'
 import { fotoProducto, type PrendaFoto, type ColorFoto, type CorteFoto } from '@/lib/fotos-producto'
 
 // Foto realista: pone con IA el diseño del cliente sobre la foto de producto de Cuddlo.
@@ -83,6 +84,7 @@ export async function POST(req: NextRequest) {
   })
   if (claimError || !claim) {
     const code = Object.keys(MENSAJES).find(k => claimError?.message?.includes(k))
+    if (code === 'LIMIT_GLOBAL') await avisarTope(db, 'fotos_prenda', GEN_CONFIG.mockupGlobalDaily)
     if (code) return NextResponse.json({ error: MENSAJES[code].error, code }, { status: MENSAJES[code].status })
     console.error('[mockup] claim error', claimError)
     return NextResponse.json({ error: 'No se ha podido preparar la foto' }, { status: 500 })
