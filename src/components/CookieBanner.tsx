@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useLanguage } from '@/hooks/useLanguage'
 
 // Nuestro aviso de cookies es el único que ve el cliente. El consentimiento real lo
-// guarda Cloudflare Zaraz (cookie cf_consent), que es quien decide si carga el píxel
+// guarda Cloudflare Zaraz (cookie zaraz-consent), que es quien decide si carga el píxel
 // de Meta. El modal propio de Zaraz está desactivado en su panel: aquí solo le pasamos
 // la elección con su API (zaraz.consent).
 const STORAGE_KEY = 'cuddlo_cookies'
@@ -34,18 +34,24 @@ function cuandoZarazListo(fn: (c: ZarazConsent) => void) {
 }
 
 function tieneCookieZaraz() {
-  return document.cookie.split('; ').some((c) => c.startsWith('cf_consent='))
+  // Zaraz guarda la elección en la cookie zaraz-consent (cf_consent en versiones antiguas).
+  return document.cookie
+    .split('; ')
+    .some((c) => c.startsWith('zaraz-consent=') || c.startsWith('cf_consent='))
 }
 
 function pasarAZaraz(acepta: boolean) {
   cuandoZarazListo((c) => {
     try {
-      c.modal = false
       c.setAll(acepta)
       if (acepta) c.sendQueuedEvents()
     } catch {
       // nunca romper la web por la medición
     }
+    try {
+      // Ojo: Zaraz lanza un error si se cierra su modal cuando no está abierto.
+      if (c.modal) c.modal = false
+    } catch {}
   })
 }
 
