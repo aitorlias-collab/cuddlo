@@ -263,6 +263,8 @@ export default function Studio() {
         // Los atributos con "_" no los ve el cliente en el checkout, pero salen en el pedido de Shopify
         { key: '_render', value: actual.render_url },
         { key: '_diseno_id', value: actual.id },
+        // Nombre de la mascota suelto, para personalizar los emails de Shopify (confirmación, envío)
+        ...(actual.pet_name ? [{ key: '_mascota', value: actual.pet_name }] : []),
         ...(actual.detail ? [{ key: '_detalle', value: actual.detail }] : []),
       ]
       if (fotoActual) attrs.push({ key: '_mockup', value: fotoActual })
