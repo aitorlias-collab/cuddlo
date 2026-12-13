@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin, usuarioDesdeRequest } from '@/lib/supabase-server'
 import { GEN_CONFIG } from '@/lib/generador-config'
+import { programarRecordatorio } from '@/lib/recordatorio'
 
 /** Diseños de regalo por dejar el email (una sola vez por cuenta) */
 const REGALO = 2
@@ -26,6 +27,13 @@ export async function POST(req: NextRequest) {
       updated_at: new Date().toISOString(),
     })
   }
+  // Casilla «Recuérdame mi diseño por email»: guarda el permiso y programa un único recordatorio a las 24 h
+  const body = await req.json().catch(() => ({}))
+  if (body?.recordar === true) {
+    const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null
+    await programarRecordatorio(db, u, ip)
+  }
+
   const { data: restantes } = await db.rpc('remaining_generations', { p_user: user.id, p_free_limit: GEN_CONFIG.freeLimit })
   return NextResponse.json({ restantes: restantes ?? 0 })
 }
