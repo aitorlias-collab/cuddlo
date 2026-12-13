@@ -10,7 +10,7 @@ type Props = {
   /** entrar: login normal. guardar: el usuario anónimo deja su email para quedarse con sus diseños */
   modo?: 'entrar' | 'guardar' | 'regalo'
   /** En modo guardar, se llama cuando el email queda registrado (sin esperar a que confirme) */
-  onListo?: () => void
+  onListo?: (opciones: { recordar: boolean }) => void
   onCerrar?: () => void
 }
 
@@ -18,6 +18,8 @@ export default function AuthPanel({ modo = 'entrar', onListo, onCerrar }: Props)
   const [email, setEmail] = useState('')
   const [estado, setEstado] = useState<'idle' | 'enviando' | 'enviado' | 'error'>('idle')
   const [error, setError] = useState<string | null>(null)
+  // Permiso para un único recordatorio si no termina el pedido (sin marcar por defecto)
+  const [recordar, setRecordar] = useState(false)
   const sb = supabaseBrowser()
 
   if (!sb) {
@@ -44,7 +46,7 @@ export default function AuthPanel({ modo = 'entrar', onListo, onCerrar }: Props)
         setEstado('error'); setError('Revisa el email, parece que no es válido.'); return
       }
       setEstado('enviado')
-      onListo?.()
+      onListo?.({ recordar })
       return
     }
     const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: volverA } })
@@ -90,6 +92,13 @@ export default function AuthPanel({ modo = 'entrar', onListo, onCerrar }: Props)
         <form onSubmit={conEmail} className="flex flex-col gap-3">
           <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@email.com"
             className="w-full rounded-full border border-sand/50 bg-white px-5 py-3 text-sm text-ink focus:outline-none focus:border-brown" />
+          {modo === 'regalo' && (
+            <label className="flex items-start gap-2 text-left text-xs text-ink/70 px-2 cursor-pointer">
+              <input type="checkbox" checked={recordar} onChange={e => setRecordar(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-brown" />
+              <span>Recuérdame mi diseño por email si no termino el pedido (un solo email).</span>
+            </label>
+          )}
           <button type="submit" disabled={estado === 'enviando'}
             className="w-full rounded-full bg-brown text-cream py-3 text-sm font-medium hover:bg-[#6F4A2F] transition-colors disabled:opacity-60">
             {estado === 'enviando' ? 'Enviando…' : modo === 'regalo' ? 'Quiero 2 diseños más' : modo === 'guardar' ? 'Guardar y seguir al carrito' : 'Recibir enlace de acceso'}

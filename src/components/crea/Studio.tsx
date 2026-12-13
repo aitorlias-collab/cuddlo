@@ -278,13 +278,17 @@ export default function Studio() {
     }
   }, [session, actual, claveFoto, fotos, creandoFoto, prenda, color, corte, tamano, acabado])
 
-  const pedirRegalo = async () => {
+  const pedirRegalo = async (recordar = false) => {
     if (!session) return
     setErrorRegalo(null)
     try {
       const { data } = await (sb?.auth.getSession() ?? Promise.resolve({ data: { session } }))
       const token = data.session?.access_token ?? session.access_token
-      const res = await fetch('/api/regalo-email', { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
+      const res = await fetch('/api/regalo-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ recordar }),
+      })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) { setErrorRegalo(json.error ?? 'No se ha podido. Prueba otra vez.'); setPanelCuenta(null); return }
       setRestantes(json.restantes)
@@ -355,10 +359,10 @@ export default function Studio() {
             <AuthPanel
               modo={panelCuenta}
               onCerrar={() => setPanelCuenta(null)}
-              onListo={() => {
+              onListo={({ recordar }) => {
                 emailDejado.current = true
                 medir('email_dejado')
-                if (panelCuenta === 'regalo') { pedirRegalo(); return }
+                if (panelCuenta === 'regalo') { pedirRegalo(recordar); return }
                 setTimeout(() => { setPanelCuenta(null); botonCarrito.current?.click() }, 900)
               }}
             />
