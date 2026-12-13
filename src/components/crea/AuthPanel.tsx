@@ -8,7 +8,7 @@ import { supabaseBrowser } from '@/lib/supabase-browser'
 
 type Props = {
   /** entrar: login normal. guardar: el usuario anónimo deja su email para quedarse con sus diseños */
-  modo?: 'entrar' | 'guardar'
+  modo?: 'entrar' | 'guardar' | 'regalo'
   /** En modo guardar, se llama cuando el email queda registrado (sin esperar a que confirme) */
   onListo?: () => void
   onCerrar?: () => void
@@ -28,7 +28,7 @@ export default function AuthPanel({ modo = 'entrar', onListo, onCerrar }: Props)
 
   const conGoogle = async () => {
     setError(null)
-    const { error } = modo === 'guardar'
+    const { error } = modo !== 'entrar'
       ? await sb.auth.linkIdentity({ provider: 'google', options: { redirectTo: volverA } })
       : await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volverA } })
     if (error) setError('No se ha podido abrir Google. Prueba con tu email.')
@@ -37,7 +37,7 @@ export default function AuthPanel({ modo = 'entrar', onListo, onCerrar }: Props)
   const conEmail = async (e: React.FormEvent) => {
     e.preventDefault()
     setEstado('enviando'); setError(null)
-    if (modo === 'guardar') {
+    if (modo === 'guardar' || modo === 'regalo') {
       // Convierte la cuenta anónima en una con email: los diseños se quedan. El email de confirmación llega aparte.
       const { error } = await sb.auth.updateUser({ email: email.trim() }, { emailRedirectTo: volverA })
       if (error && !/already|registered|exists/i.test(error.message)) {
@@ -57,14 +57,16 @@ export default function AuthPanel({ modo = 'entrar', onListo, onCerrar }: Props)
       {onCerrar && (
         <button type="button" onClick={onCerrar} aria-label="Cerrar" className="absolute top-3 right-4 text-ink/40 hover:text-ink text-xl leading-none">×</button>
       )}
-      <h2 className="font-serif text-2xl text-ink mb-2">{modo === 'guardar' ? 'Guarda tu diseño' : 'Entra en tu cuenta'}</h2>
+      <h2 className="font-serif text-2xl text-ink mb-2">{modo === 'regalo' ? '🎁 2 diseños más, gratis' : modo === 'guardar' ? 'Guarda tu diseño' : 'Entra en tu cuenta'}</h2>
       <p className="text-sm text-ink/60 mb-6">
-        {modo === 'guardar'
+        {modo === 'regalo'
+          ? 'Déjanos tu email y te regalamos 2 diseños más. También guardamos los que ya has hecho.'
+          : modo === 'guardar'
           ? 'Déjanos tu email para guardar tus diseños y avisarte de tu pedido. Seguimos al carrito enseguida.'
           : 'Te enviamos un enlace para entrar y ver tus diseños guardados.'}
       </p>
 
-      {GOOGLE_ACTIVO && (<>
+      {GOOGLE_ACTIVO && modo !== 'regalo' && (<>
       <button onClick={conGoogle}
         className="w-full flex items-center justify-center gap-3 border border-sand/50 bg-white rounded-full py-3 text-sm font-medium text-ink hover:border-brown transition-colors">
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
@@ -78,7 +80,9 @@ export default function AuthPanel({ modo = 'entrar', onListo, onCerrar }: Props)
 
       {estado === 'enviado' ? (
         <p className="text-sm text-ink bg-lavender rounded-2xl p-4">
-          {modo === 'guardar'
+          {modo === 'regalo'
+            ? <>¡Hecho! Ya tienes 2 diseños más.</>
+            : modo === 'guardar'
             ? <>Listo. Te hemos enviado un email a <strong>{email}</strong> para confirmar tu cuenta cuando quieras.</>
             : <>Te hemos enviado un enlace a <strong>{email}</strong>. Ábrelo desde este dispositivo para entrar.</>}
         </p>
@@ -88,7 +92,7 @@ export default function AuthPanel({ modo = 'entrar', onListo, onCerrar }: Props)
             className="w-full rounded-full border border-sand/50 bg-white px-5 py-3 text-sm text-ink focus:outline-none focus:border-brown" />
           <button type="submit" disabled={estado === 'enviando'}
             className="w-full rounded-full bg-brown text-cream py-3 text-sm font-medium hover:bg-[#6F4A2F] transition-colors disabled:opacity-60">
-            {estado === 'enviando' ? 'Enviando…' : modo === 'guardar' ? 'Guardar y seguir al carrito' : 'Recibir enlace de acceso'}
+            {estado === 'enviando' ? 'Enviando…' : modo === 'regalo' ? 'Quiero 2 diseños más' : modo === 'guardar' ? 'Guardar y seguir al carrito' : 'Recibir enlace de acceso'}
           </button>
         </form>
       )}
